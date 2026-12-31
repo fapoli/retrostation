@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Update available also brings the updates of the graphics driver and the system core, and restarts the console.
+- New versions show up within 5 minutes, right after a game, or when the console wakes up.
+- After an update, RetroStation opens again sooner.
+- On a console set up with an earlier version, run `bash scripts/setup-console.sh` once more to get them.
+
 ## 1.0.0
 
 The first version.

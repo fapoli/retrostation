@@ -36,13 +36,15 @@ import { FIRST, folderOf, Players, savesOf } from './players.ts';
 import { scan, tellRegions } from './scan.ts';
 import { Store, type Rom } from './store.ts';
 import { SYSTEMS } from './systems.ts';
-import { Updates } from './updates.ts';
+import { lookAtSystem, Updates, updateSystem } from './updates.ts';
 import { Watcher } from './watcher.ts';
 
 const DEMO = process.argv.includes('--demo');
 const MAC = process.platform === 'darwin';
 /** Set when RetroStation is all that the computer runs. */
 const CONSOLE = process.argv.includes('--console');
+/** Whether it opens again after an update, with the TV and its sound already on. */
+const UPDATED = process.argv.includes('--updated');
 const WINDOWED = process.argv.includes('--windowed');
 const ICON = join(__dirname, 'assets/icon.png');
 const DISCS = join(DATA, 'discs');
@@ -72,9 +74,16 @@ let catalogues = new Map<string, Catalogue>();
 let roms = new Map<string, Rom>();
 let updating: Promise<void> | null = null;
 let systemUpdating = false;
+// Lets the .asar files of an old Electron be deleted like any other file.
+process.noAsar = true;
 const updates = new Updates(ROOT);
 /** The commit of the newest version of RetroStation, when it is not the one in use. */
 let newVersion: string | null = null;
+/** Whether there are updates of the system, which need a restart. */
+let newSystem = false;
+/** Whether the updates of the system are being looked for. */
+let looking = false;
+let installing = false;
 const avatars = new Avatars(join(DATA, 'avatars'));
 const downloads = new Downloads(fetchArt);
 const watcher = new Watcher(() => send('changed'));
@@ -378,7 +387,7 @@ async function isSystemUpdating(): Promise<boolean> {
 }
 
 /** Tells the window each time the system starts or finishes updating itself. */
-async function followUpdates(): Promise<void> {
+async function followSystem(): Promise<void> {
   for (; !window.isDestroyed(); await sleep(5000)) {
     const now = await isSystemUpdating().catch(() => false);
     if (now !== systemUpdating) send('updating', now);
@@ -386,31 +395,62 @@ async function followUpdates(): Promise<void> {
   }
 }
 
-/** How often to look for a new version, and how soon after an error, in milliseconds. */
-const LOOK = 6 * 3_600_000;
-const LOOK_AGAIN = 10 * 60_000;
+/** How often to look for updates of RetroStation and of the system, in milliseconds. */
+const LOOK = 5 * 60_000;
+const LOOK_AT_SYSTEM = 60 * 60_000;
+/** How soon to look again after an error, like when the network is not back yet. */
+const LOOK_AGAIN = 60_000;
 
-/** Tells the window when there is a new version of RetroStation. */
-async function followVersions(): Promise<void> {
-  while (!window.isDestroyed()) {
-    let next = LOOK;
-    if (!playing) {
-      try {
-        const newest = await updates.look();
-        if (newest && newest !== newVersion) send('update', { restarts: false });
-        newVersion = newest;
-      } catch (error) {
-        console.error(error);
-        next = LOOK_AGAIN;
-      }
-    }
-    await sleep(playing ? LOOK_AGAIN : next);
+/** When the system was looked at. */
+let systemSeen = 0;
+/** Looks for updates now, without waiting for the next time. */
+let lookNow = (): void => {};
+
+/** Looks for updates of RetroStation, and of the system when it is time. */
+async function lookForUpdates(): Promise<void> {
+  newVersion = await updates.look();
+  if (Date.now() - systemSeen < LOOK_AT_SYSTEM) return;
+  looking = true;
+  try {
+    newSystem = await lookAtSystem();
+    systemSeen = Date.now();
+  } finally {
+    looking = false;
   }
 }
 
-ipcMain.handle('version', () =>
-  CONSOLE || DEMO ? updates.version().catch(() => null) : Promise.resolve(null),
-);
+/** Tells the window when there are updates. Never looks for them during a game. */
+async function followUpdates(): Promise<void> {
+  while (!window.isDestroyed()) {
+    let next = LOOK;
+    if (!playing && !installing) {
+      await lookForUpdates().catch((error: Error) => {
+        console.error(error.message);
+        next = LOOK_AGAIN;
+      });
+      if (newVersion || newSystem) send('update');
+    }
+    await Promise.race([sleep(next), new Promise<void>((resolve) => (lookNow = resolve))]);
+  }
+}
+
+/** Installs what there is to update. Returns what went wrong, if anything. */
+async function installUpdates(): Promise<string | null> {
+  try {
+    if (newVersion) await updates.change(newVersion);
+  } catch (error) {
+    console.error(error);
+    return 'RetroStation could not be updated, so it stays as it was.';
+  }
+  newVersion = null;
+  try {
+    if (newSystem) await updateSystem();
+  } catch (error) {
+    console.error(error);
+    return 'The system could not be updated. It will try again later.';
+  }
+  return null;
+}
 
 ipcMain.handle('install-update', async (): Promise<string | null> => {
   if (DEMO) {
@@ -418,14 +458,23 @@ ipcMain.handle('install-update', async (): Promise<string | null> => {
     app.relaunch();
     return null;
   }
-  if (!newVersion || playing) return 'There is nothing to update now.';
+  if (playing || installing || !(newVersion || newSystem)) return 'There is nothing to update now.';
+  installing = true;
   try {
-    await updates.change(newVersion);
-    return null;
-  } catch (error) {
-    console.error(error);
-    return 'RetroStation could not be updated, so it stays as it was.';
+    return await installUpdates();
+  } finally {
+    installing = false;
   }
+});
+
+/** What tells console-session.sh to open RetroStation again. */
+const AGAIN = 75;
+
+/** Opens the new version, or restarts the computer when the system changed. */
+ipcMain.handle('finish-update', async (): Promise<void> => {
+  if (newSystem) await promisify(execFile)('systemctl', ['reboot']).catch(console.error);
+  else if (CONSOLE) app.exit(AGAIN);
+  else app.quit();
 });
 
 /** Gets what a game needs to run. Returns what went wrong, if anything. */
@@ -453,10 +502,21 @@ ipcMain.handle('sound-ready', async (): Promise<void> => {
   for (let i = 0; CONSOLE && i < 120 && !existsSync(mark); i++) await sleep(50);
 });
 
+/** How long the intro has to itself, in milliseconds. */
+const INTRO = 8000;
+
+/** Keeps the version that has opened, and starts looking for others after the intro. */
+async function settle(): Promise<void> {
+  await updates.accept();
+  await sleep(INTRO);
+  await updates.clean().catch(console.error);
+  await followUpdates();
+}
+
 /** Tells the spinner of scripts/startup that RetroStation is ready. */
-ipcMain.on('intro', () => {
+ipcMain.once('intro', () => {
   if (CONSOLE) writeFile('/run/retrostation/done', '').catch(() => {});
-  if (CONSOLE) updates.accept().catch((error) => console.error(error));
+  if (CONSOLE) void settle().catch(console.error);
 });
 
 const POWER: Record<PowerAction, string> = { sleep: 'suspend', off: 'poweroff', restart: 'reboot' };
@@ -520,7 +580,14 @@ ipcMain.handle('rest', (): Rest => {
 /** Without games it stays awake, so that the folder for them can be reached. */
 ipcMain.handle(
   'can-sleep',
-  () => roms.size > 0 && !systemUpdating && !updating && !emulators.busy && !watcher.busy,
+  () =>
+    roms.size > 0 &&
+    !systemUpdating &&
+    !updating &&
+    !looking &&
+    !installing &&
+    !emulators.busy &&
+    !watcher.busy,
 );
 
 ipcMain.handle('launch', async (_, path: string) => {
@@ -563,6 +630,7 @@ ipcMain.handle('launch', async (_, path: string) => {
     playing = false;
     watcher.resume();
     downloads.resume();
+    lookNow();
     void takeFocus();
   }
 });
@@ -621,13 +689,14 @@ app.whenReady().then(async () => {
   await placePage(window, page);
   pauseMenu = new PauseMenu(window, ports);
   await pauseMenu.load();
-  await page.webContents.loadFile(join(__dirname, 'index.html'), { search: CONSOLE ? 'tv' : '' });
-  if (CONSOLE) void followUpdates();
-  if (CONSOLE) void followVersions();
-  if (DEMO) setTimeout(() => send('update', { restarts: false }), 5000);
+  const search = CONSOLE && !UPDATED ? 'tv' : '';
+  await page.webContents.loadFile(join(__dirname, 'index.html'), { search });
+  if (CONSOLE) void followSystem();
+  if (DEMO) setTimeout(() => send('update'), 5000);
   if (CONSOLE) followNetwork(() => send('network-changed'));
   powerMonitor.on('resume', () => {
     for (const contents of webContents.getAllWebContents()) contents.send('awake');
+    lookNow();
   });
   page.webContents.focus();
 });

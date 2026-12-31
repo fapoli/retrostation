@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import type { Avatar, Game, Library, Player, System, Update, Wifi } from '../shared.ts';
+import type { Avatar, Game, Library, Player, System, Wifi } from '../shared.ts';
 import { Backdrop, Banner } from './components/Banner.tsx';
 import { Clock } from './components/Clock.tsx';
 import { COLUMNS, ConsolePage } from './components/ConsolePage.tsx';
@@ -228,10 +228,9 @@ function App() {
   const [waiting, setWaiting] = useState<Wait>({ open: false, text: '' });
   const [download, setDownload] = useState<{ what: string; percent: number } | null>(null);
   const [updating, setUpdating] = useState(false);
-  /** The new version of RetroStation, if there is one. */
-  const [newest, setNewest] = useState<Update | null>(null);
+  /** Whether there is something to update. */
+  const [canUpdate, setCanUpdate] = useState(false);
   const offered = useRef(false);
-  const [version, setVersion] = useState<string | null>(null);
   const [players, setPlayers] = useState<Player[] | null>(null);
   const [avatars, setAvatars] = useState<Avatar[]>([]);
   /** Who is playing. It is asked again after sleeping. */
@@ -319,13 +318,12 @@ function App() {
     api.onChanged(() => void rescan());
     api.onProgress((what, percent) => setDownload(percent < 100 ? { what, percent } : null));
     api.onUpdating(setUpdating);
-    api.onUpdate((next) => {
-      setNewest(next);
+    api.onUpdate(() => {
+      setCanUpdate(true);
       if (offered.current) return;
       offered.current = true;
       setMenu((now) => (now.open ? { ...now, index: now.index + 1 } : now));
     });
-    void api.version().then(setVersion);
     api.onAwake(() => {
       setWaiting((now) => ({ ...now, open: false }));
       startOver();
@@ -588,7 +586,7 @@ function App() {
     }
     setWaiting({ ...now, open: true, light: 'off' });
     await new Promise((resolve) => setTimeout(resolve, DARKENS));
-    api.quit();
+    await api.finishUpdate();
   };
 
   /** Does what was chosen in a menu, once it has closed. */
@@ -610,7 +608,7 @@ function App() {
     setNotice({ text: `It could not go to sleep. ${error}`, sticky: false }),
   );
 
-  const items = state ? menuOf(state.library.canTurnOff, newest) : [];
+  const items = state ? menuOf(state.library.canTurnOff, canUpdate) : [];
 
   const openWifi = (): void => {
     play('open');
@@ -919,16 +917,10 @@ function App() {
             <div className="account">
               <div className={top === 'player' ? 'player focused' : 'player'}>
                 <Face avatar={avatars.find(({ id }) => id === player.avatar)} name={player.name} />
-                {newest && <i className="new" />}
+                {canUpdate && <i className="new" />}
                 <p>{player.name}</p>
               </div>
-              <PlayerMenu
-                {...menu}
-                name={player.name}
-                items={items}
-                updating={updating}
-                version={version}
-              />
+              <PlayerMenu {...menu} name={player.name} items={items} updating={updating} />
             </div>
           )}
           <Clock />

@@ -37,7 +37,7 @@ if lspci | grep -iE 'vga|3d|display' | grep -qi nvidia; then
 fi
 
 step 'Setting up the updates of Ubuntu'
-# The graphics driver and the system core are only updated by hand.
+# The graphics driver and the system core are only updated from RetroStation.
 sudo tee /etc/apt/apt.conf.d/60retrostation >/dev/null <<'END'
 Unattended-Upgrade::Package-Blacklist {
   "nvidia-";
@@ -46,6 +46,25 @@ Unattended-Upgrade::Package-Blacklist {
   "linux-(image|modules|headers|objects|signatures|generic|firmware)";
 };
 END
+sudo install -D -m 755 "$PROJECT/scripts/startup/system-update.sh" /usr/local/lib/retrostation/system-update.sh
+sudo tee /etc/systemd/system/retrostation-system@.service >/dev/null <<'END'
+[Unit]
+Description=The updates of the system that need a restart (%i)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/retrostation/system-update.sh %i
+END
+sudo tee /etc/polkit-1/rules.d/51-retrostation-updates.rules >/dev/null <<END
+polkit.addRule(function (action, subject) {
+  if (action.id === 'org.freedesktop.systemd1.manage-units' && subject.user === '$USER' &&
+      action.lookup('verb') === 'start' &&
+      /^retrostation-system@(look|install)\.service\$/.test(action.lookup('unit')))
+    return polkit.Result.YES;
+});
+END
+sudo chmod 644 /etc/polkit-1/rules.d/51-retrostation-updates.rules
 
 if [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -lt "$NODE_MAJOR" ]; then
   step "Installing Node $NODE_MAJOR"

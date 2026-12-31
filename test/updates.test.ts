@@ -20,7 +20,9 @@ const read = (dir: string, name: string): string => readFileSync(join(dir, name)
 const steps = {
   install: async (dir: string) => {
     mkdirSync(join(dir, 'node_modules'));
-    put(dir, { 'node_modules/list': read(dir, 'package-lock.json') });
+    put(dir, {
+      'node_modules/list': JSON.parse(read(dir, 'package-lock.json')).packages.lib.version,
+    });
   },
   build: async (dir: string) => {
     if (read(dir, 'code') === 'broken') throw new Error('broken');
@@ -37,9 +39,11 @@ function computer(name: string) {
   run(origin, 'git', 'init', '--quiet', '--initial-branch=main');
   const undo = readFileSync(join(import.meta.dirname, '../scripts/undo-update.sh'), 'utf8');
   put(origin, { 'scripts/undo-update.sh': undo, '.gitignore': 'dist\nnode_modules\n/data\n' });
+  const listOf = (list: string, version: string): string =>
+    JSON.stringify({ version, packages: { '': { version }, lib: { version: list } } });
   const publish = (code: string, list: string, version: string): string => {
     const about = JSON.stringify({ version });
-    put(origin, { code, 'package-lock.json': list, 'package.json': about });
+    put(origin, { code, 'package-lock.json': listOf(list, version), 'package.json': about });
     run(origin, 'git', 'add', '.');
     const who = ['-c', 'user.name=a', '-c', 'user.email=a@b.c', '-c', 'commit.gpgsign=false'];
     run(origin, 'git', ...who, 'commit', '--quiet', '--message=x');
@@ -67,6 +71,8 @@ test('finds a new version and changes to it, without touching the saved games', 
   assert.equal(read(root, 'data/previous/commit').trim(), first);
   assert.equal(await updates.look(), null);
   await updates.accept();
+  assert.equal(existsSync(join(root, 'data/previous/commit')), false);
+  await updates.clean();
   assert.equal(existsSync(join(root, 'data/previous')), false);
   assert.equal(existsSync(join(root, 'data/update')), false);
 });

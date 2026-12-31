@@ -625,11 +625,6 @@ main.resting .tile.focused {
   text-wrap: balance;
 }
 
-#top nav .version {
-  color: rgb(169 163 184 / 0.6);
-  font-size: 0.72em;
-}
-
 .search {
   --tile: auto;
   position: fixed;

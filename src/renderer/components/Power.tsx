@@ -1,4 +1,4 @@
-import type { PowerAction, Update } from '../../shared.ts';
+import type { PowerAction } from '../../shared.ts';
 import { Choices, type Choice } from './Choices.tsx';
 
 /** What can be done with a computer that only runs RetroStation. */
@@ -23,13 +23,12 @@ const POWER: (Choice & { action: PowerAction; doing: string })[] = [
   },
 ];
 
-const updateItem = ({ restarts }: Update): MenuItem => ({
+const UPDATE: MenuItem = {
   text: 'Update available',
   action: 'update',
-  doing: 'Updating RetroStation…',
+  doing: 'Updating…',
   icon: 'M12 4v11m-5-4.5 5 5 5-5M5 20h14',
-  note: restarts ? 'Restarts the console' : undefined,
-});
+};
 
 const SWITCH: MenuItem = {
   text: 'Switch player',
@@ -59,8 +58,8 @@ export type MenuItem = Choice & {
 };
 
 /** What is in the menu of the player: updating, editing it, changing to another one and leaving. */
-export const menuOf = (canTurnOff: boolean, update: Update | null): MenuItem[] => [
-  ...(update ? [updateItem(update)] : []),
+export const menuOf = (canTurnOff: boolean, canUpdate: boolean): MenuItem[] => [
+  ...(canUpdate ? [UPDATE] : []),
   EDIT,
   SWITCH,
   ...offMenuOf(canTurnOff),
@@ -77,18 +76,15 @@ interface PlayerMenuProps {
   items: MenuItem[];
   /** Whether the system is updating itself, so it is better not to turn it off. */
   updating: boolean;
-  /** The version of RetroStation. */
-  version?: string | null;
 }
 
 /** The menu that grows out of the picture of the player, which stays on top of it. */
-export function PlayerMenu({ name, open, index, items, updating, version }: PlayerMenuProps) {
+export function PlayerMenu({ name, open, index, items, updating }: PlayerMenuProps) {
   return (
     <nav className={open ? 'open' : undefined} aria-hidden={!open}>
       <h3>{name}</h3>
       <Choices items={items} index={index} />
       {updating && <p>Installing updates. Wait before turning off.</p>}
-      {version && <p className="version">Version {version}</p>}
     </nav>
   );
 }

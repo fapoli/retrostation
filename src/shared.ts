@@ -117,12 +117,6 @@ export interface Wifi {
 /** What can be done with a computer that only runs RetroStation. */
 export type PowerAction = 'sleep' | 'off' | 'restart';
 
-/** A new version of RetroStation. */
-export interface Update {
-  /** Whether the computer has to restart, and not only RetroStation. */
-  restarts: boolean;
-}
-
 /** How long without touching anything until something happens, in milliseconds. */
 export interface Rest {
   dim: number;
@@ -156,12 +150,12 @@ export interface Api {
   announceIntro(): void;
   /** Puts the computer to sleep, turns it off or restarts it. Returns what went wrong, if anything. */
   power(action: PowerAction): Promise<string | null>;
-  /** The version in use, or null when it can't be updated from here. */
-  version(): Promise<string | null>;
   /** Changes to the new version, for the next time it opens. Returns what went wrong, if anything. */
   installUpdate(): Promise<string | null>;
-  /** Called when there is a new version. */
-  onUpdate(listener: (update: Update) => void): void;
+  /** Opens the new version, or restarts the computer if the system changed too. */
+  finishUpdate(): Promise<void>;
+  /** Called when there is something to update. */
+  onUpdate(listener: () => void): void;
   /** How the computer is connected, or null when that is not managed from here. */
   network(): Promise<Network | null>;
   wifis(): Promise<Wifi[]>;

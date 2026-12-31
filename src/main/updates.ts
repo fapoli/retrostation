@@ -19,6 +19,17 @@ const git = async (root: string, ...args: string[]): Promise<string> =>
 
 const versionIn = (file: string): string => (JSON.parse(file) as { version: string }).version;
 
+/** The packages that a version needs, whatever its own number is. */
+async function packagesIn(dir: string): Promise<string> {
+  const list = JSON.parse(await readFile(join(dir, 'package-lock.json'), 'utf8')) as {
+    version?: string;
+    packages: Record<string, { version?: string }>;
+  };
+  delete list.version;
+  delete list.packages['']?.version;
+  return JSON.stringify(list);
+}
+
 /** Installs what a version needs, in its own folder. */
 async function install(dir: string): Promise<void> {
   await run(dir, PREPARE, 'npm', 'ci', '--no-fund', '--no-audit');
@@ -28,6 +39,22 @@ async function install(dir: string): Promise<void> {
 const build = async (dir: string): Promise<void> => {
   await run(dir, PREPARE, 'node', 'scripts/build.mjs');
 };
+
+/** Where scripts/startup/system-update.sh says that there are updates of the system. */
+const SYSTEM_READY = '/run/retrostation-system';
+const SYSTEM_SCRIPT = '/usr/local/lib/retrostation/system-update.sh';
+
+/** Gets ready the updates of the system that need a restart. Whether there are any. */
+export async function lookAtSystem(): Promise<boolean> {
+  if (!existsSync(SYSTEM_SCRIPT)) return false;
+  await run('/', PREPARE, 'systemctl', 'start', 'retrostation-system@look.service');
+  return existsSync(SYSTEM_READY);
+}
+
+/** Installs the updates of the system, which are used after a restart. */
+export async function updateSystem(): Promise<void> {
+  await run('/', PREPARE, 'systemctl', 'start', 'retrostation-system@install.service');
+}
 
 /**
  * The versions of RetroStation, which come from its repository. A new one is prepared in
@@ -92,8 +119,13 @@ export class Updates {
     }
   }
 
-  /** Forgets the version before, once the one in use has opened. */
+  /** Keeps the version in use, once it has opened. */
   async accept(): Promise<void> {
+    await rm(join(this.previous, 'commit'), { force: true });
+  }
+
+  /** Deletes the version before. */
+  async clean(): Promise<void> {
     await rm(this.previous, { recursive: true, force: true });
   }
 
@@ -104,10 +136,10 @@ export class Updates {
     const archive = join(this.next, 'version.tar');
     await git(this.root, 'archive', `--output=${archive}`, commit);
     await run(this.next, ANSWER, 'tar', '-xf', archive);
-    const lists = [this.root, this.next].map((dir) => readFile(join(dir, 'package-lock.json')));
+    const lists = [this.root, this.next].map((dir) => packagesIn(dir));
     const [now, then] = await Promise.all(lists);
     const modules = join(this.next, 'node_modules');
-    const same = now.equals(then);
+    const same = now === then;
     if (same) await symlink(join(this.root, 'node_modules'), modules);
     else await this.steps.install(this.next);
     await this.steps.build(this.next);

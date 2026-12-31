@@ -4,10 +4,6 @@ A launcher for retro games with one row per console, made for a gamepad and a TV
 
 ![The start screen, with a row of games for each console](docs/home.jpg)
 
-| All the games of a console                              | Search                                                                |
-| ------------------------------------------------------- | --------------------------------------------------------------------- |
-| ![The Super Nintendo games in a grid](docs/console.jpg) | ![Searching for Pokemon with the on-screen keyboard](docs/search.jpg) |
-
 ## Run it
 
 It runs on macOS, Linux and Windows, though it hasn't been tested on a Windows PC yet. You need [Node](https://nodejs.org) 24, and on a Mac, the Xcode command line tools (`xcode-select --install`).
@@ -65,7 +61,7 @@ sudo reboot
 - **Gamepads:** when none is on, RetroStation asks for one. One that stayed on comes back by itself after a restart. Hold its pair button until its light blinks fast, or plug in a cable. One that was used with something else comes back the same way. A game pauses if its gamepad turns off. For a second one, turn the first off, pair the other, and turn the first on again.
 - **Wi-Fi:** the first time, RetroStation asks for it, unless there is a cable. It can be left for later. To change it later, use the icon next to the time.
 - **Sleep:** the picture dims after a minute without touching anything and the computer sleeps after 5, but never during a game. The Xbox button or the power button wakes it.
-- **Updates:** when there is a new version of RetroStation, the menu under your picture shows Update available. The folder has to come from `git clone`. Ubuntu installs its security updates by itself, except for the graphics driver and the system core. To update those too, run `sudo apt update && sudo apt upgrade` and restart.
+- **Updates:** the menu under your picture shows Update available when there is a new version of RetroStation, or updates of Ubuntu that need a restart, like the graphics driver. RetroStation only updates itself if its folder comes from `git clone`. Other security updates of Ubuntu install by themselves.
 - **No picture at 4K on a Samsung TV:** turn on Input Signal Plus for that input, in Connection, External Device Manager.
 
 ## Controls
