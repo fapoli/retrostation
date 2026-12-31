@@ -1,0 +1,1865 @@
+@font-face {
+  font-family: 'D-DIN';
+  font-weight: 400;
+  src: url('./fonts/D-DIN-PRO-400-Regular.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'D-DIN';
+  font-weight: 500;
+  src: url('./fonts/D-DIN-PRO-500-Medium.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'D-DIN';
+  font-weight: 800;
+  src: url('./fonts/D-DIN-PRO-800-ExtraBold.otf') format('opentype');
+}
+
+:root {
+  --move: 0.22s cubic-bezier(0.15, 0.8, 0.3, 1);
+  --ground: #111014;
+  --panel: #1e1c23;
+  --text: #f2f0f6;
+  --muted: #a19cad;
+  --round: 0.28vw;
+  /** The glass of menus and messages. */
+  --glass: rgb(255 255 255 / 0.08);
+  --glass-blur: blur(1.6vw) saturate(1.7) brightness(0.48);
+  --glass-edge: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 0.5vw 2vw rgb(0 0 0 / 0.28);
+  --edge: 4vw;
+  --tile: 19vw;
+  --gap: 1.5vw;
+  /** Where the rows start, under the banner. */
+  --rows: 44vh;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  cursor: none;
+}
+
+body {
+  height: 100vh;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--text);
+  font-family: 'D-DIN', sans-serif;
+  letter-spacing: 0.012em;
+  font-size: max(14px, 1.25vw);
+  pointer-events: none;
+  user-select: none;
+}
+
+/** It opens from black. */
+body:has(#root:empty) {
+  background: #000;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.2vh);
+  }
+}
+
+#backdrop {
+  position: fixed;
+  inset: 0 0 auto auto;
+  width: 68vw;
+  height: 35.75vw;
+  opacity: 0.75;
+  mask-image:
+    linear-gradient(to right, transparent, #000 55%),
+    linear-gradient(to top, transparent, rgb(0 0 0 / 0.1) 13%, rgb(0 0 0 / 0.45) 29%, #000 55%);
+  mask-composite: intersect;
+}
+
+/** The rows hide the bottom of the picture, so it goes up to look centered. */
+#backdrop > * {
+  --height: 25;
+  position: absolute;
+  top: calc(var(--height) * -0.1vw);
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center calc(var(--height) * 1%);
+  mask-image: linear-gradient(to top, transparent, #000 calc(max(0, var(--height) - 25) * 0.4%));
+  background: var(--ground);
+}
+
+#backdrop > .entering {
+  animation: appear var(--move);
+}
+
+.text {
+  position: relative;
+  animation: rise var(--move);
+}
+
+.banner {
+  height: var(--rows);
+  padding: 0 var(--edge) 3vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1.2vh;
+}
+
+.banner h1 {
+  max-width: 17em;
+  margin-bottom: 2.4vh;
+  font-size: 3.3em;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.banner:not(.console) h1 {
+  height: 16vh;
+  display: flex;
+  align-items: flex-end;
+}
+
+.banner:not(.console) h1 img {
+  display: block;
+  width: 34vw;
+  height: 100%;
+  object-fit: contain;
+  object-position: left bottom;
+}
+
+.banner.console {
+  position: relative;
+  top: 2.5vh;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 0;
+  padding: 3vh 0 0;
+}
+
+.banner.console h1 {
+  max-width: none;
+  margin: 0;
+}
+
+.banner .console-logo {
+  width: 27vw;
+  max-width: none;
+  height: 19vh;
+}
+
+.banner .console-photo {
+  width: 40vw;
+  height: 39vh;
+  object-fit: contain;
+  opacity: 0;
+  filter: drop-shadow(0 0 5vw rgb(255 255 255 / 0.12));
+}
+
+.banner .console-photo.ready {
+  opacity: 1;
+  transition: opacity var(--move);
+}
+
+.facts {
+  color: #c9c4d4;
+  letter-spacing: 0.01em;
+}
+
+.summary {
+  max-width: 62ch;
+  min-height: 4.35em;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+main {
+  position: fixed;
+  inset: var(--rows) 0 0;
+  animation: appear 0.45s ease-out;
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 -20vw -25vh);
+  transform-origin: var(--origin, center);
+}
+
+.home {
+  transition:
+    transform 0.28s cubic-bezier(0.3, 0, 0.2, 1),
+    opacity 0.2s,
+    visibility 0.28s;
+}
+
+.home::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3vw;
+  background: linear-gradient(to right, var(--ground) 15%, transparent);
+}
+
+.home.behind {
+  transform: scale(1.18);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.list {
+  position: relative;
+  padding-bottom: 1vh;
+  will-change: transform;
+}
+
+/** Two rows fill the screen, so the next one never shows cut. */
+.home .row {
+  min-height: calc((100vh - var(--rows)) / 2);
+}
+
+.row h2 {
+  padding: 1vh var(--edge) 0;
+  font-size: 1.12em;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  color: var(--muted);
+  transition: color var(--move);
+}
+
+.row.current h2 {
+  color: var(--text);
+}
+
+.strip {
+  clip-path: inset(0 -20vw);
+}
+
+.track {
+  width: max-content;
+  display: flex;
+  gap: var(--gap);
+  padding: 1.6vh var(--edge) 2.4vh;
+  will-change: transform;
+}
+
+.tile {
+  position: relative;
+  flex: none;
+  width: var(--tile);
+  aspect-ratio: 16 / 9;
+  border-radius: var(--round);
+  overflow: hidden;
+  background: hsl(var(--hue) 16% 21%);
+  outline: 0.14vw solid transparent;
+  outline-offset: 0.28vw;
+  transition:
+    transform var(--move),
+    outline-color 0.07s;
+}
+
+.tile.console,
+.tile.all {
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  font-size: 1.15em;
+  font-weight: 400;
+}
+
+.console-logo {
+  object-fit: contain;
+}
+
+.tile .console-logo {
+  width: 66%;
+  height: 48%;
+}
+
+.tile .art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  animation: appear 0.3s;
+}
+
+.tile span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2.4em 0.8em 0.6em;
+  font-weight: 500;
+  line-height: 1.2;
+  background: linear-gradient(transparent, rgb(12 11 15 / 0.86) 90%);
+}
+
+.tile span img {
+  display: block;
+  max-width: 62%;
+  max-height: 5vw;
+  filter: drop-shadow(0 0 0.35vw rgb(12 10 18 / 0.7));
+}
+
+.tile.focused {
+  transform: scale(1.06);
+  outline-color: var(--text);
+  z-index: 1;
+}
+
+main.resting .tile.focused {
+  transform: none;
+  outline-color: transparent;
+}
+
+.page {
+  --tile: 17.2vw;
+  display: flex;
+  flex-direction: column;
+  animation: zoom-in 0.28s cubic-bezier(0.2, 0, 0.1, 1);
+}
+
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+
+.page.leaving {
+  opacity: 0;
+  transform: scale(0.82);
+  transition:
+    transform 0.24s cubic-bezier(0.4, 0, 0.8, 0.6),
+    opacity 0.2s;
+}
+
+.page h2 span {
+  color: var(--muted);
+}
+
+.page h2 {
+  flex: none;
+  height: 6vh;
+  padding: 0 var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text);
+  font-size: 1.45em;
+  font-weight: 400;
+}
+
+.emblem {
+  position: fixed;
+  bottom: calc(103vh - var(--rows));
+  right: var(--edge);
+  filter: drop-shadow(0 0 1.4vw rgb(12 10 18 / 0.9)) drop-shadow(0 0 0.3vw rgb(12 10 18 / 0.8));
+  animation: appear 0.28s;
+}
+
+.emblem.leaving {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.emblem .console-logo {
+  display: block;
+  width: 19vw;
+  height: 13vh;
+  object-position: right bottom;
+}
+
+.grid {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.canvas {
+  position: relative;
+  margin: 1vw var(--edge) 0;
+  will-change: transform;
+}
+
+.canvas .tile {
+  position: absolute;
+}
+
+.cover {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  transform-origin: 0 0;
+  background: hsl(var(--hue) 16% 21%) center / cover;
+}
+
+.page.behind {
+  visibility: hidden;
+}
+
+/** Quiets the games while the focus is above them. */
+#veil {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: rgb(17 16 20 / 0.36);
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+
+#veil.on {
+  opacity: 1;
+}
+
+:is(#top, #corner) {
+  position: fixed;
+  z-index: 2;
+  top: 2.6vh;
+  right: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 1.7em;
+}
+
+:is(#top, #corner) .lens,
+:is(#top, #corner) .player {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transition:
+    background 0.16s,
+    transform var(--move),
+    box-shadow 0.1s;
+}
+
+:is(#top, #corner) .focused:not(li) {
+  background: var(--text);
+  box-shadow: 0 0.4vw 1.6vw rgb(0 0 0 / 0.45);
+  transform: scale(1.25);
+}
+
+:is(#top, #corner):not(.open) .player.focused > svg,
+:is(#top, #corner) .lens.focused > svg {
+  color: var(--ground);
+}
+
+:is(#top, #corner) .player > svg,
+:is(#top, #corner) .lens > svg {
+  width: 1.4em;
+}
+
+:is(#top, #corner) .player .face {
+  width: 100%;
+  transition: transform var(--move);
+}
+
+:is(#top, #corner) .player.focused .face {
+  transform: scale(0.88);
+}
+
+/** Tells that there is a new version. */
+#top .player .new {
+  position: absolute;
+  top: -0.05em;
+  right: -0.05em;
+  width: 0.62em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #3ddc84;
+  box-shadow: 0 0 0 0.16em var(--ground);
+  animation: appear 0.3s ease-out;
+  transition: opacity 0.15s;
+}
+
+#top.open .player .new {
+  opacity: 0;
+}
+
+:is(#top, #corner) svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:is(#top, #corner) .lens p,
+:is(#top, #corner) .player p {
+  position: absolute;
+  top: calc(100% + 0.75em);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: 0.8em;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.15s;
+}
+
+:is(#top, #corner) .focused p {
+  opacity: 1;
+}
+
+:is(#top, #corner).open .focused p {
+  opacity: 0;
+}
+
+:is(#top, #corner) .account {
+  position: relative;
+}
+
+:is(#top, #corner) time {
+  font-size: 1.25em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(#top, #corner) time small {
+  font-size: 0.68em;
+  letter-spacing: 0.04em;
+}
+
+:is(#top, #corner) nav {
+  position: absolute;
+  top: -0.9em;
+  right: -0.9em;
+  z-index: -1;
+  box-sizing: border-box;
+  width: 19vw;
+  padding: 0 0.5em 0.5em;
+  border-radius: 1.2vw;
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  clip-path: inset(0 0 calc(100% - 4.3em) calc(100% - 4.3em) round 2.15em);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    clip-path 0.2s cubic-bezier(0.4, 0, 0.4, 1),
+    opacity 0.1s ease 0.1s,
+    visibility 0.2s;
+}
+
+:is(#top, #corner) nav.open {
+  transition:
+    clip-path 0.22s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.12s,
+    visibility 0.22s;
+  clip-path: inset(0 round 1.2vw);
+  opacity: 1;
+  visibility: visible;
+}
+
+:is(#top, #corner) nav h3 {
+  height: 4.3em;
+  margin: 0 0 0.4em;
+  padding: 0 4.4em 0 0.75em;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  font-size: 1em;
+  font-weight: 500;
+}
+
+:is(#top, #corner).open .lens {
+  opacity: 0;
+}
+
+:is(#top, #corner).open .player {
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+:is(#top, #corner).open .player .face {
+  transform: none;
+}
+
+:is(#top, #corner) .choices {
+  width: auto;
+  margin: 0;
+  gap: 0;
+}
+
+:is(#top, #corner) .choices li {
+  height: 5.2vh;
+  padding: 0 0.75em;
+  gap: 0.75em;
+  border-radius: 0.8vw;
+  font-size: 1em;
+}
+
+:is(#top, #corner) .choices li:not(.focused) {
+  color: rgb(242 240 246 / 0.88);
+}
+
+:is(#top, #corner) nav p {
+  margin: 0.7em 0.75em;
+  color: #a9a3b8;
+  font-size: 0.85em;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+#top nav .version {
+  color: rgb(169 163 184 / 0.6);
+  font-size: 0.72em;
+}
+
+.search {
+  --tile: auto;
+  position: fixed;
+  background: var(--ground);
+  animation: appear 0.18s;
+}
+
+.query {
+  position: absolute;
+  top: 7.4vh;
+  left: 32vw;
+  right: var(--edge);
+  height: 3.5vw;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  overflow: hidden;
+  white-space: pre;
+  font-size: 2.6em;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.query svg {
+  flex: none;
+  width: 0.95em;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.query.empty,
+.name.empty {
+  color: var(--muted);
+}
+
+.keyboard {
+  position: absolute;
+  top: 7.4vh;
+  bottom: 4vh;
+  left: var(--edge);
+  width: 24vw;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-auto-rows: 3.5vw;
+  gap: 0.45vw;
+  align-content: start;
+}
+
+.key {
+  display: grid;
+  place-items: center;
+  border-radius: 99em;
+  color: rgb(242 240 246 / 0.78);
+  font: inherit;
+  font-size: 1.25em;
+  font-weight: 400;
+  text-transform: uppercase;
+  transition:
+    background 0.16s,
+    color 0.1s,
+    transform 0.25s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.key.wide {
+  grid-column: span 2;
+}
+
+.key svg {
+  width: 1.35em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.key.focused {
+  background: var(--text);
+  color: var(--ground);
+  font-weight: 500;
+  box-shadow: 0 0.4vw 1.6vw rgb(0 0 0 / 0.45);
+  transform: scale(1.12);
+}
+
+.about {
+  grid-column: 1 / -1;
+  padding-top: 2.4vh;
+  animation: rise 0.2s ease-out;
+}
+
+.about h3 {
+  font-weight: 500;
+  margin-bottom: 0.3em;
+  font-size: 1.3em;
+  line-height: 1.15;
+}
+
+.about .summary {
+  margin-top: 0.5em;
+  color: var(--muted);
+}
+
+.results {
+  position: absolute;
+  inset: 17vh 0 0 31vw;
+  overflow: hidden;
+}
+
+.found {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gap);
+  padding: 2vh var(--edge) 4vh 0;
+  margin-left: 1vw;
+  will-change: transform;
+}
+
+.none {
+  margin: 2vh 1vw;
+  color: var(--muted);
+  font-size: 1.3em;
+}
+
+.tile em {
+  position: absolute;
+  top: 0.5em;
+  left: 0.5em;
+  padding: 0.25em 0.55em;
+  border-radius: 99em;
+  background: rgb(12 10 18 / 0.78);
+  font-size: 0.72em;
+  font-style: normal;
+  font-weight: 500;
+}
+
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5.5vh;
+  background: #000;
+  color: #fff;
+}
+
+#splash .light {
+  z-index: -1;
+  background: var(--ground);
+  opacity: 0;
+  transition: opacity 0.7s ease-in-out 0.25s;
+}
+
+#splash.lit .light {
+  opacity: 1;
+}
+
+.invader {
+  --cell: 1.75vw;
+  display: grid;
+  grid-template: repeat(8, var(--cell)) / repeat(11, var(--cell));
+}
+
+.invader i {
+  margin: calc(var(--cell) * 0.035);
+  border-radius: 20%;
+  background: #fff;
+  animation: pop 0.34s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+#splash p {
+  font-size: 5em;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  animation: title 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.72s backwards;
+}
+
+#splash b {
+  font-weight: 800;
+}
+
+@keyframes title {
+  from {
+    opacity: 0;
+    transform: translateY(1.6vh) scale(1.06);
+  }
+}
+
+#splash.leaving {
+  opacity: 0;
+  transition: opacity 0.42s ease-in 0.08s;
+}
+
+#splash.leaving .invader,
+#splash.leaving p {
+  opacity: 0;
+  transform: scale(1.5);
+  transition:
+    transform 0.5s cubic-bezier(0.6, 0, 0.9, 0.5),
+    opacity 0.34s ease-in;
+}
+
+/** Darkens everything when nothing is touched for a while. */
+#dim {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease-out;
+}
+
+#dim.dim {
+  opacity: 0.45;
+  transition: opacity 15s linear;
+}
+
+#dim.black {
+  opacity: 1;
+  transition: opacity 3s ease-in-out;
+}
+
+#waking {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #000;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s ease-in-out,
+    visibility 0s 0.6s;
+}
+
+#waking.on {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+
+/** Everything is where scripts/startup/spinner.py puts it. */
+#waiting {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: rgb(17 16 20 / 0.82);
+  color: #fff;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s ease-out,
+    visibility 0.3s;
+}
+
+#waiting.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+#waiting.final {
+  background: #000;
+  transition-duration: 0.6s;
+}
+
+#waiting.lit {
+  background: var(--ground);
+}
+
+#waiting :is(.light, img, p) {
+  transition: opacity 0.7s ease;
+}
+
+#waiting.dark {
+  background: #000;
+  transition: background 0.7s ease;
+}
+
+#waiting.dark :is(.light, img, p) {
+  opacity: 0;
+}
+
+#waiting img,
+#waking img,
+#wifi .on-joining img,
+#who .on-deleting img {
+  position: absolute;
+  top: calc(50vh - 3.6vw);
+  left: calc(50vw - 2.11vw);
+  width: 4.22vw;
+  animation: turn 1.05s linear infinite;
+}
+
+#waiting:not(.open) img {
+  animation-play-state: paused;
+}
+
+#waiting p,
+#wifi .on-joining p,
+#who .on-deleting p {
+  position: absolute;
+  inset: calc(50vh + 2.2vw) 0 auto;
+  margin: 0;
+  text-align: center;
+  font-size: 1.3em;
+  font-weight: 400;
+  line-height: 1.5625vw;
+  letter-spacing: 0.02em;
+}
+
+#waiting span {
+  display: block;
+  margin-top: 0.9vw;
+  color: #a9a3b8;
+  font-size: 0.8em;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/** The page of the pause menu, which lets the game be seen. */
+.over-game {
+  background: transparent;
+}
+
+#pause {
+  position: fixed;
+  inset: 0;
+  padding: 0 calc(var(--edge) + 2vw);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5.5vh;
+  background: linear-gradient(
+    to right,
+    var(--ground),
+    rgb(17 16 20 / 0.95) 27%,
+    rgb(17 16 20 / 0.55) 52%,
+    rgb(17 16 20 / 0.2) 80%
+  );
+  animation: appear 0.45s ease-in-out;
+}
+
+/** Covers a game while it closes. */
+#exit {
+  position: fixed;
+  inset: 0;
+  background: var(--ground);
+  animation: appear 0.4s ease-in-out;
+}
+
+#pause h1 {
+  max-width: 9em;
+  font-size: 2.6em;
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+#pause h1 img {
+  display: block;
+  max-width: 23vw;
+  max-height: 16vh;
+}
+
+.choices {
+  width: 28vw;
+  margin: 0 0 0 -1.25vw;
+  padding: 0;
+  display: grid;
+  gap: 0.5vh;
+  list-style: none;
+}
+
+.choices li {
+  height: 6.8vh;
+  padding: 0 1.25vw;
+  display: flex;
+  align-items: center;
+  gap: 1.1vw;
+  border-radius: 99em;
+  color: #c9c4d4;
+  font-size: 1.25em;
+  font-weight: 500;
+}
+
+.choices li.focused {
+  background: var(--text);
+  color: var(--ground);
+}
+
+.choices li svg {
+  flex: none;
+  width: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.choices li span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: 400;
+}
+
+.choices li.focused span {
+  color: #5c5768;
+}
+
+#notices {
+  position: fixed;
+  right: var(--edge);
+  bottom: 3vh;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.6vw;
+}
+
+#notices p {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  max-width: 44ch;
+  padding: 0.55em 1.15em 0.55em 0.65em;
+  font-size: 0.92em;
+  font-weight: 500;
+  border-radius: 99em;
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  animation: settle 0.55s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+}
+
+.over-game #notices {
+  bottom: 6vh;
+}
+
+.over-game #notices p {
+  min-width: 6.6em;
+  background: linear-gradient(var(--glass), var(--glass)), rgb(17 16 20 / 0.88);
+}
+
+.over-game #notices :is(svg, span) {
+  animation: appear 0.3s ease-out;
+}
+
+#notices p:not(:has(svg, img)) {
+  padding-left: 1.15em;
+  border-radius: 1.4em;
+}
+
+#notices small {
+  color: rgb(242 240 246 / 0.6);
+  font-size: 1em;
+  font-weight: 400;
+}
+
+#notices svg {
+  flex: none;
+  width: 1.55em;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#notices img {
+  flex: none;
+  width: 1.55em;
+  padding: 0.12em;
+  animation: turn 1.05s linear infinite;
+}
+
+#notices svg.done {
+  border-radius: 50%;
+  background: var(--text);
+  stroke: var(--ground);
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(1.6vh) scale(0.94);
+  }
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#who,
+#wifi {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: var(--ground);
+  overflow: hidden;
+  transition:
+    opacity 0.35s ease,
+    visibility 0.28s;
+}
+
+#who .content,
+#wifi .content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7vh;
+  /** What is seen as the middle is a bit above it. */
+  padding-bottom: 6vh;
+  transform-origin: var(--origin, center);
+}
+
+#who .content.on-people {
+  gap: 10vh;
+  padding-bottom: 10vh;
+}
+
+#who .light {
+  transition: opacity 0.9s ease 0.15s;
+}
+
+#who.gone .light {
+  opacity: 0;
+  transition: opacity 0.28s;
+}
+
+/** Everything that is behind the question of who is playing. */
+#stage {
+  position: fixed;
+  inset: 0;
+  transition: transform 0.28s cubic-bezier(0.2, 0, 0.1, 1);
+}
+
+#stage.away {
+  transform: scale(0.82);
+  transition: transform 0s 0.4s;
+}
+
+#who.gone,
+#wifi.gone {
+  opacity: 0;
+  visibility: hidden;
+}
+
+#who.gone .content {
+  transform: scale(1.18);
+  transition: transform 0.28s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+/** The one that was chosen stays alone for a moment, and then becomes the games. */
+#who :is(h1, .person),
+#who #corner {
+  transition: opacity 0.22s ease;
+}
+
+#who.deleting #corner {
+  opacity: 0;
+}
+
+#who.chosen :is(h1, .person:not(.focused), .person.focused p),
+#who.chosen #corner > :not(time) {
+  opacity: 0 !important;
+}
+
+#who.chosen .person.focused .face {
+  transform: scale(1.26);
+  transition: transform 0.6s cubic-bezier(0.2, 0, 0.1, 1);
+}
+
+#who.chosen.gone {
+  transition:
+    opacity 0.45s ease,
+    visibility 0.45s;
+}
+
+#who.chosen.gone .content,
+#stage:not(.away) {
+  transition: transform 0.45s cubic-bezier(0.2, 0, 0.1, 1);
+}
+
+#who h1,
+#wifi h1 {
+  font-size: 3.1em;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+#who .people {
+  display: flex;
+  gap: 2.8vw;
+}
+
+/** Soft light behind a screen. The new color comes over the one before. */
+.light,
+.glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.glow.leaving + .glow {
+  animation: appear 0.85s ease;
+}
+
+#who .people .face {
+  background: rgb(255 255 255 / 0.07);
+}
+
+#who .person .face {
+  width: 12.5vw;
+  font-size: 4.5em;
+  font-weight: 400;
+  filter: brightness(0.72);
+  transition:
+    transform var(--move),
+    filter 0.2s;
+}
+
+#who .person.focused .face {
+  filter: none;
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 0.3vw var(--ground),
+    0 0 0 0.46vw var(--text);
+}
+
+#who .people .person.focused .face {
+  box-shadow:
+    0 0 0 0.32vw var(--ground),
+    0 0 0 0.5vw var(--text),
+    0 1.2vw 3.4vw rgb(0 0 0 / 0.55);
+}
+
+#who .face svg {
+  width: 3.4vw;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+#who .people p {
+  margin-top: 2vw;
+  color: var(--muted);
+  font-size: 1.12em;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  text-align: center;
+  transition: color 0.2s;
+}
+
+#who .person.focused p {
+  color: var(--text);
+}
+
+#who .content.on-name,
+#wifi .content.on-password {
+  gap: 4vh;
+  padding-bottom: 3vh;
+}
+
+#who .name,
+#wifi .name {
+  height: 1.3em;
+  font-size: 2.2em;
+  line-height: 1.3;
+  white-space: pre;
+}
+
+#who .keys,
+#wifi .keys {
+  width: 26vw;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-auto-rows: 3.7vw;
+  gap: 0.5vw;
+}
+
+#who .content.on-avatar {
+  gap: 5vh;
+}
+
+#who .faces {
+  display: grid;
+  grid-template-columns: repeat(7, auto);
+  gap: 1.5vw 2vw;
+}
+
+#who .faces .face {
+  width: 8vw;
+  font-size: 2.6em;
+}
+
+#who .content.on-edit,
+#who .content.on-delete {
+  gap: 4vh;
+}
+
+#who .content > .face {
+  width: 12.5vw;
+  font-size: 4.5em;
+  font-weight: 400;
+}
+
+#who .warning {
+  max-width: 36em;
+  margin: -2vh 0 0;
+  color: var(--muted);
+  font-size: 1.12em;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+
+#who .options,
+#wifi .options {
+  width: 20vw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+#who .options li,
+#wifi .options li {
+  height: 6.4vh;
+  display: grid;
+  place-items: center;
+  border-radius: 99em;
+  color: #c9c4d4;
+  font-size: 1.15em;
+  font-weight: 500;
+}
+
+#who .options li.focused,
+#wifi .options li.focused {
+  background: var(--text);
+  color: var(--ground);
+}
+
+#wifi h1 {
+  max-width: 24em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#wifi .content:not(.on-password) {
+  gap: 5vh;
+}
+
+#wifi svg {
+  flex: none;
+  width: 1.6em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.waves .soft {
+  opacity: 0.28;
+}
+
+#wifi .networks {
+  --line: 7vh;
+  width: 34vw;
+  height: calc(var(--line) * 7);
+  overflow: hidden;
+}
+
+#wifi .networks ul {
+  padding: 0;
+  list-style: none;
+  transition: transform var(--move);
+}
+
+#wifi .networks li {
+  height: var(--line);
+  padding: 0 1.3em;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  border-radius: 99em;
+  color: #c9c4d4;
+  font-size: 1.15em;
+  font-weight: 500;
+}
+
+#wifi .networks li.focused {
+  background: var(--text);
+  color: var(--ground);
+}
+
+#wifi .networks span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#wifi .networks small {
+  font-size: 0.85em;
+  opacity: 0.65;
+}
+
+#wifi .soft:is(p) {
+  color: var(--muted);
+}
+
+#wifi .problem {
+  height: 1.4em;
+  margin: -2vh 0;
+  color: #ffb4a8;
+  font-size: 1.05em;
+}
+
+#wifi .name {
+  max-width: 80vw;
+  letter-spacing: 0.06em;
+}
+
+#wifi .key {
+  text-transform: none;
+}
+
+/** The wide keys stay in a row of their own under the symbols, which are fewer. */
+#wifi .key:nth-last-child(3) {
+  grid-column: 1 / span 2;
+}
+
+/** The request for a gamepad, over everything but the games. */
+#empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4.5vh;
+  padding-bottom: 6vh;
+  overflow: hidden;
+  text-align: center;
+  animation: appear 0.35s ease-out;
+}
+
+#empty.leaving {
+  animation: vanish 0.38s ease-in-out forwards;
+}
+
+#empty :is(h1, p) {
+  position: relative;
+}
+
+#empty h1 {
+  font-size: 3.1em;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+#empty p {
+  color: var(--muted);
+  font-size: 1.3em;
+  line-height: 1.6;
+}
+
+#gamepad {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  background: var(--ground);
+  text-align: center;
+  animation: appear 0.35s ease-out;
+}
+
+#gamepad h1 {
+  position: absolute;
+  top: 21.2vh;
+  width: 100%;
+  font-size: 3.1em;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+#gamepad p {
+  position: absolute;
+  top: 69.5vh;
+  width: 100%;
+  color: var(--muted);
+  font-size: 1.3em;
+}
+
+#gamepad .orb {
+  position: absolute;
+  top: 47.8%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 9.6vw;
+  height: 9.6vw;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.07);
+  translate: -50% -50%;
+}
+
+/** Soft rings of glass that leave the circle one after another. */
+#gamepad .orb i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 52%, rgb(255 255 255 / 0.13) 70%);
+  opacity: 0;
+  animation: wave 4.8s cubic-bezier(0.16, 0.5, 0.4, 1) infinite;
+}
+
+#gamepad .orb i:nth-child(2) {
+  animation-delay: 1.6s;
+}
+
+#gamepad .orb i:nth-child(3) {
+  animation-delay: 3.2s;
+}
+
+#gamepad svg {
+  width: 5.4vw;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.waves.busy path:not(:first-child),
+.cable.busy {
+  animation: reach 1.4s ease-in-out infinite;
+}
+
+.waves.busy path:nth-child(3) {
+  animation-delay: 0.18s;
+}
+
+.waves.busy path:nth-child(4) {
+  animation-delay: 0.36s;
+}
+
+@keyframes reach {
+  0%,
+  70%,
+  to {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes wave {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  18% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.95);
+  }
+}
+
+#wifi {
+  z-index: 4;
+}
+
+:is(#top, #corner) .lens > .waves {
+  width: 1.6em;
+}
+
+/** Only the picture of the player grows. The icons keep their size, with their names in line. */
+:is(#top, #corner) :is(.lens, .player:has(> svg)) {
+  width: 2.3em;
+}
+
+:is(#top, #corner) :is(.lens, .player:has(> svg)).focused:not(li) {
+  transform: none;
+}
+
+:is(#top, #corner) :is(.lens, .player:has(> svg)) p {
+  top: 3.46em;
+  font-size: 1em;
+}
+
+/** Between screens, the icons of one leave before the others come, and the time stays still. */
+:is(#top, #corner) > :is(.lens, .account) {
+  transition:
+    opacity 0.2s ease 0.2s,
+    background 0.16s,
+    transform var(--move),
+    box-shadow 0.1s;
+}
+
+@starting-style {
+  #top > :is(.lens, .account) {
+    opacity: 0;
+  }
+}
+
+#top.away > :not(time),
+#who.gone #corner > :not(time) {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+:is(#top, #corner).open .lens {
+  transition: opacity 0.1s;
+}
+
+/** The color of the character, softer towards the bottom. */
+.face:has(img),
+#who .people .face:has(img) {
+  background: radial-gradient(
+    circle at 50% 30%,
+    color-mix(in srgb, var(--tint) 62%, var(--panel)),
+    color-mix(in srgb, var(--tint) 16%, var(--ground)) 85%
+  );
+}
+
+/** What changes inside a screen: the old one leaves first, and then the new one settles in. */
+:is(#who, #wifi) .content,
+#gamepad :is(h1, p, .orb),
+#pause .list.leaving + .list {
+  animation: arrive 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s backwards;
+}
+
+:is(#who, #wifi) .content.leaving,
+#gamepad :is(h1, p).leaving,
+#pause .list.leaving,
+#corner .account.leaving {
+  animation: leave 0.16s ease-in forwards;
+  pointer-events: none;
+}
+
+#corner .account {
+  animation: appear 0.3s ease-out 0.1s backwards;
+}
+
+/** The entrance: the question, then the players one after another, and then the focus, unless it moves before. */
+#who.entering .on-people h1 {
+  animation: question 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--after, 0s) + 0.1s) backwards;
+}
+
+#who.entering .on-people .person {
+  animation: join 0.45s cubic-bezier(0.2, 1.25, 0.35, 1)
+    calc(var(--after, 0s) + 0.18s + var(--turn) * 0.05s) backwards;
+}
+
+#who.entering .on-people .person p {
+  animation: appear 0.25s ease-out calc(var(--after, 0s) + 0.32s + var(--turn) * 0.05s) backwards;
+}
+
+#who.entering.still .on-people .person.focused .face {
+  animation: focus 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--after, 0s) + 0.5s) backwards;
+}
+
+#who.entering #corner {
+  animation: appear 0.35s ease-out calc(var(--after, 0s) + 0.4s) backwards;
+}
+
+@keyframes question {
+  from {
+    opacity: 0;
+    translate: 0 2.4vh;
+  }
+}
+
+@keyframes join {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    translate: 0 5vh;
+  }
+}
+
+@keyframes focus {
+  from {
+    filter: brightness(0.72);
+    transform: none;
+    box-shadow:
+      0 0 0 0 var(--ground),
+      0 0 0 0 transparent,
+      0 1.2vw 3.4vw rgb(0 0 0 / 0);
+  }
+}
+
+#pause .lists {
+  display: grid;
+}
+
+#pause .list {
+  grid-area: 1 / 1;
+}
+
+.search.leaving {
+  animation: vanish 0.2s ease-in forwards;
+}
+
+#pause.leaving {
+  animation: vanish 0.4s ease-in-out forwards;
+}
+
+#notices p.leaving {
+  animation: drop 0.32s ease-in forwards;
+}
+
+#top {
+  transition: opacity 0.24s ease;
+}
+
+#top.covered {
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+/** Once there is a gamepad, its light fills the glass and opens the way to what was behind. */
+#gamepad.leaving {
+  animation: vanish 0.38s ease-in-out 0.2s forwards;
+}
+
+#gamepad.leaving :is(h1, p) {
+  animation: leave 0.18s ease-in forwards;
+}
+
+#gamepad.leaving .orb {
+  animation: found 0.58s cubic-bezier(0.3, 0, 0.2, 1) forwards;
+}
+
+#gamepad.leaving .orb i {
+  animation-play-state: paused;
+  visibility: hidden;
+}
+
+.choices li,
+:is(#who, #wifi) li {
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes vanish {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes drop {
+  to {
+    opacity: 0;
+    transform: translateX(1.5vw);
+  }
+}
+
+@keyframes found {
+  45% {
+    background: rgb(255 255 255 / 0.3);
+    transform: scale(1.1);
+  }
+  to {
+    background: rgb(255 255 255 / 0);
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}

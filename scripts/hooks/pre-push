@@ -1,0 +1,3 @@
+#!/bin/sh
+# Only lets a new version with its changes written down reach main.
+exec node scripts/check-version.mjs

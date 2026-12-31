@@ -1,0 +1,42 @@
+{
+  "name": "retrostation",
+  "version": "1.0.0",
+  "description": "A launcher for retro games with one row per console, made for a gamepad and a TV.",
+  "author": "Federico Poli",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "prepare": "node scripts/use-hooks.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "install-mac": "npm run build && node scripts/install-mac.mjs",
+    "demo": "npm run build && electron . --demo",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.8.2",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0"
+  },
+  "dependencies": {
+    "7z-wasm": "^1.2.0",
+    "fflate": "^0.8.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

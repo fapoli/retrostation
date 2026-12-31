@@ -1,0 +1,7 @@
+dist
+node_modules
+/data
+/roms
+resources/*.json
+package-lock.json
+resources/shaders

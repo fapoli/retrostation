@@ -1,0 +1,641 @@
+{
+  "Nintendo 64": {
+    "Banjo-Kazooie": {
+      "art": "066adc17-3eb1-49c8-aed3-8406e51b8b5f.jpg"
+    },
+    "Banjo-Tooie": {
+      "art": "r2_4992daf1-793c-45a9-bdf1-d9b3b981c661.png"
+    },
+    "Conker's Bad Fur Day": {
+      "art": "e4d9d278-a8d8-4d02-a652-9741a8fc2de0.jpg"
+    },
+    "Diddy Kong Racing": {
+      "art": "3e97a4b1-01e4-4314-bea0-094ffc24428b.png"
+    },
+    "Donkey Kong 64": {
+      "art": "e0a5347d-bc32-4e5d-9058-ba461d0d06bb.jpg"
+    },
+    "Duke Nukem 64": {
+      "art": "0fc2eb50-b3bb-448e-a6cc-1b636ffe990b.jpg",
+      "height": 8
+    },
+    "F-Zero X": {
+      "art": "r2_3473a836-6563-4c47-8b89-555a1842756e.png"
+    },
+    "GoldenEye 007": {
+      "art": "e9e5dc37-29f5-43bd-b143-56a725183d0c.jpg"
+    },
+    "Mario Kart 64": {
+      "art": "7878fc45-3515-491b-8beb-0c2367b7ea58.png"
+    },
+    "Paper Mario": {
+      "art": "c48b4049-9003-40d4-b41d-23dd76ad6863.png"
+    },
+    "Perfect Dark": {
+      "art": "70ddbc41-5fe8-4a8f-b9a2-dc01034439ca.jpg"
+    },
+    "Star Fox 64": {
+      "art": "a4bf577e-a3b8-4e5d-82a3-67d4d4060c17.jpg"
+    },
+    "Super Mario 64": {
+      "art": "51752737-ed12-4ca6-bf2f-33e861ae5892.jpg"
+    },
+    "Super Smash Bros.": {
+      "art": "r2_6bdaa18b-89d0-44cf-af29-6787e7489d51.jpg"
+    },
+    "The Legend of Zelda: Majora's Mask": {
+      "art": "25913c37-6af0-4fb4-baaa-6f1e5be3ec8e.jpg",
+      "height": 15
+    },
+    "The Legend of Zelda: Ocarina of Time": {
+      "art": "c7ac883f-c2e1-4347-a24e-347cfb445b97.jpg",
+      "height": 12
+    }
+  },
+  "Nintendo Entertainment System": {
+    "Batman: The Video Game": {
+      "art": "dd637668-81da-4028-bf1c-6ef9e77b2d9a.png"
+    },
+    "Castlevania": {
+      "art": "r2_aa578a21-7178-4909-b9d6-b4bcb383f386.jpg"
+    },
+    "Castlevania II: Simon's Quest": {
+      "art": "553c7a95-a1da-4312-a38f-58d372edf09b.jpg"
+    },
+    "Castlevania III: Dracula's Curse": {
+      "art": "c9f98d11-245d-4d43-9e89-73d37f55ab97.jpg"
+    },
+    "Contra": {
+      "art": "b0794eb7-b49d-4d41-9d65-2e679cc3d6a5.jpg"
+    },
+    "DuckTales": {
+      "art": "r2_e16ca7f2-623d-4692-a0ba-09dea57d8f81.jpg"
+    },
+    "Excitebike": {
+      "art": "4f99a8f4-112e-48e3-91bb-ad66f5f96e8c.jpg",
+      "height": 0
+    },
+    "Kirby's Adventure": {
+      "art": "fe93e143-b288-4fc3-86ea-8606d44ab970.jpg",
+      "height": 60
+    },
+    "Mega Man": {
+      "art": "eaa28ca4-89b4-417d-b2bf-6754a0937ca2.jpg",
+      "height": 20
+    },
+    "Mega Man 2": {
+      "art": "c8380315-1679-42c4-9ce4-509935c9296b.jpg"
+    },
+    "Mega Man 3": {
+      "art": "77d57c59-762e-41f3-869b-10537d5decb3.jpg"
+    },
+    "Metroid": {
+      "art": "d07b0eb2-2e7a-45a0-9cf8-081db4b25c43.jpg"
+    },
+    "Mike Tyson's Punch-Out!!": {
+      "art": "b2c00d37-0c44-4fb2-81ad-c4e257413749.jpg"
+    },
+    "Ninja Gaiden": {
+      "art": "092ffd99-f945-4436-9b9f-57e57096f773.jpg",
+      "height": 15
+    },
+    "Super Mario Bros.": {
+      "art": "6a25b9e7-c4ce-48fe-8e2a-8544a2d1958c.jpg"
+    },
+    "Super Mario Bros. 2": {
+      "art": "40030bcd-3dbb-4e9e-bdd7-f1c1f44fc51b.jpg"
+    },
+    "Super Mario Bros. 3": {
+      "art": "2159b958-8b3d-4aa7-aff0-e42ab2d4bb87.jpg"
+    },
+    "Tetris": {
+      "art": "63d126ab-6ccf-4517-b929-a9d985632d9c.jpg"
+    },
+    "The Legend of Zelda": {
+      "art": "r2_cd3c4101-bced-42ac-bfd1-fe53e447ded7.jpg"
+    },
+    "Zelda II: The Adventure of Link": {
+      "art": "r2_79e20355-200d-4975-b5b0-d5c19cac0439.jpg"
+    }
+  },
+  "Nintendo Game Boy": {
+    "Adventure Island": {
+      "art": "r2_cd61b3f1-f205-4e74-9120-74f72e70223e.jpg"
+    },
+    "Adventure Island II: Aliens in Paradise": {
+      "art": "r2_393d5dd8-b448-483a-b777-e9116f5dc6d4.jpg"
+    },
+    "Alleyway": {
+      "art": "305ca210-8a8e-43a9-b6e7-de8d52ec92b6.png"
+    },
+    "Avenging Spirit": {
+      "art": "r2_4e07db11-0a70-46b7-91c2-f26161db278a.jpg"
+    },
+    "Balloon Kid": {
+      "art": "5150844f-11ce-42c7-a86f-f23c8823503a.png"
+    },
+    "Batman Forever": {
+      "art": "a3ee4e56-19c5-4158-aa63-febb39c7d5a8.jpg"
+    },
+    "Batman: Return of the Joker": {
+      "art": "8d937cf2-c271-4c26-aad8-cff4accfa0e9.png"
+    },
+    "Batman: The Video Game": {
+      "art": "f31b836d-8051-47ed-864a-3e01d186b0ea.png"
+    },
+    "Battletoads": {
+      "art": "85d80c15-4eae-4bb8-a431-25981846619d.jpg"
+    },
+    "Battletoads / Double Dragon": {
+      "art": "f1c6c54c-cd1f-41c3-badb-cefaa92d7a7f.png"
+    },
+    "Bionic Commando": {
+      "art": "34f778eb-f6ba-45fe-bfe2-f26aa8060f2f.jpg"
+    },
+    "Bonk's Adventure": {
+      "art": "dd8c7588-d440-4299-b07c-748e6c13f5f4.png"
+    },
+    "Castlevania II: Belmont's Revenge": {
+      "art": "r2_99eaf77c-d69f-4fe6-a19b-131c0eba130c.jpg"
+    },
+    "Castlevania Legends": {
+      "art": "r2_32d2e86d-09e1-4d70-b2a1-7dcf5c219f5a.jpg"
+    },
+    "Castlevania: The Adventure": {
+      "art": "r2_60907837-1cf9-49b5-879f-8d61d0897cb9.jpg"
+    },
+    "Contra: The Alien Wars": {
+      "art": "b46bb242-cfb5-4e29-8789-d44df0d27ddf.jpg"
+    },
+    "Donkey Kong": {
+      "art": "5251bfcf-3227-49a3-881c-6d71cb264682.jpg",
+      "height": 20
+    },
+    "Donkey Kong Land": {
+      "art": "cad19123-0dc5-44a6-be8a-c96c8eb6a97e.jpg"
+    },
+    "Donkey Kong Land 2": {
+      "art": "r2_045a610a-e6f1-4cb4-bf5a-dec4a28bd746.jpg"
+    },
+    "Donkey Kong Land III": {
+      "art": "3d9ef529-72fd-48f7-adf6-412bb7948920.jpg"
+    },
+    "Double Dragon": {
+      "art": "48a4670b-fd82-4df9-b598-88a71c5c03d5.jpg"
+    },
+    "Dr. Mario": {
+      "art": "24333349-e75a-4a31-8563-e93c8a309ed7.jpg"
+    },
+    "DuckTales": {
+      "art": "r2_e723d620-9ea1-4d10-ad8d-62ce8322b4ff.jpg"
+    },
+    "Final Fantasy Adventure": {
+      "art": "810aca5c-d29d-413c-b831-2b507431a0f2.jpg"
+    },
+    "Final Fantasy Legend II": {
+      "art": "02a3460b-0500-4fa7-82e4-b376f272be49.jpg"
+    },
+    "Final Fantasy Legend III": {
+      "art": "d02106bb-cec8-4907-b01f-71ef793bc723.png"
+    },
+    "Gargoyle's Quest": {
+      "art": "r2_75e8bae6-4cbc-4449-9e73-1a9ee9179d07.jpg"
+    },
+    "Gradius: The Interstellar Assault": {
+      "art": "1db470b7-36b2-4ef8-a14a-eb2da87df587.png"
+    },
+    "Kid Dracula": {
+      "art": "r2_aa0ad6ee-7b2e-4a90-8c8a-23d21fad7ac5.jpg"
+    },
+    "Kid Icarus: Of Myths and Monsters": {
+      "art": "r2_993e7e50-a4ae-4c02-99c0-9e620ed7f8cd.jpg"
+    },
+    "Kirby's Block Ball": {
+      "art": "r2_b72fec62-d9a0-488c-8ee7-0b4c4c07f616.jpg"
+    },
+    "Kirby's Dream Land": {
+      "art": "r2_912c50d5-d50c-42cb-b611-95dc8a0fe87b.jpg"
+    },
+    "Kirby's Dream Land 2": {
+      "art": "8f773b8f-640a-4e1c-b99b-a1d38fd58092.jpg",
+      "height": 100
+    },
+    "Kirby's Pinball Land": {
+      "art": "bc3c57cb-34b4-4d58-895d-dea8577cf489.jpg",
+      "height": 75
+    },
+    "Kirby's Star Stacker": {
+      "art": "r2_294af3e4-e1f1-4a4f-b575-1771b3654159.jpg"
+    },
+    "Mario's Picross": {
+      "art": "6cedf43a-63ca-41e3-ad27-f2446bde363a.jpg"
+    },
+    "Mega Man II": {
+      "art": "r2_330f95db-9e4b-485e-b291-83e7c5fe97fc.png",
+      "height": 20
+    },
+    "Mega Man III": {
+      "art": "b6271c95-4496-4636-adac-023652b47da6.jpg"
+    },
+    "Mega Man IV": {
+      "art": "7162c0ab-65bd-40ec-a999-105e383facc6.jpg"
+    },
+    "Mega Man V": {
+      "art": "r2_870c6534-6008-4cc1-88fd-4f3766367aa5.jpg",
+      "height": 37.5
+    },
+    "Mega Man: Dr. Wily's Revenge": {
+      "art": "f9e07358-73f1-4a06-9270-1f28929cf6e7.jpg"
+    },
+    "Metroid II: Return of Samus": {
+      "art": "r2_40b53595-57f2-44a3-af7c-f713417311b4.png"
+    },
+    "Mole Mania": {
+      "art": "d3ed40d0-fddd-4907-93c6-df240399f4ea.jpg"
+    },
+    "Mortal Kombat": {
+      "art": "8abf7285-d05f-432b-a84a-6bdb10242f5a.jpg"
+    },
+    "Mortal Kombat II": {
+      "art": "8153040d-b02a-409f-bcfa-c02eecd2c9f3.jpg",
+      "height": 37.5
+    },
+    "Motocross Maniacs": {
+      "art": "1f889590-6746-4f77-9796-30ed3a972410.jpg"
+    },
+    "Ninja Gaiden Shadow": {
+      "art": "r2_fefa812b-5e51-413e-ba91-a0853aeed6bf.png"
+    },
+    "Operation C": {
+      "art": "r2_ea1f7353-48b2-40ef-9220-c0e176e9ef96.jpg"
+    },
+    "Pokémon Blue Version": {
+      "art": "a7b43a84-a845-494f-aaeb-98dad6b7ad33.jpg",
+      "height": 37.5
+    },
+    "Pokémon Red Version": {
+      "art": "84f55ed0-613b-4259-9c51-0a098a018a08.jpg"
+    },
+    "Pokémon Yellow Version": {
+      "art": "b7f5f1a1-5af0-4e9e-9ffe-a3fa57a9d784.jpg"
+    },
+    "SolarStriker": {
+      "art": "b0c54b45-4f18-4361-a52d-ad7d9726c972.jpg"
+    },
+    "Super Mario Land": {
+      "art": "a2c30cd9-a0ed-412a-b51c-413a8c1d7ba8.jpg"
+    },
+    "Super Mario Land 2: 6 Golden Coins": {
+      "art": "b30e2975-087f-48dc-9261-e02e283c54ef.jpg"
+    },
+    "Teenage Mutant Ninja Turtles II: Back from the Sewers": {
+      "art": "62dcb478-048d-43d7-9775-f64f2273da3d.jpg"
+    },
+    "Teenage Mutant Ninja Turtles III: Radical Rescue": {
+      "art": "f263cbd4-c508-4f51-bdfe-22eb620a1fa7.jpg",
+      "height": 15
+    },
+    "Teenage Mutant Ninja Turtles: Fall of the Foot Clan": {
+      "art": "r2_37278d9f-2a54-4022-985d-d545ba4b0b13.jpg"
+    },
+    "Tetris": {
+      "art": "45d48b60-a8b7-4c06-90e8-3a5295145410.jpg"
+    },
+    "The Amazing Spider-Man": {
+      "art": "32ef0187-6cfa-4c44-ba7b-09be443e25d0.png"
+    },
+    "The Amazing Spider-Man 3: Invasion of the Spider-Slayers": {
+      "art": "38e87bbd-1377-49c7-a354-c00974512db5.jpg"
+    },
+    "The Bugs Bunny Crazy Castle": {
+      "art": "r2_4350216f-695c-4b45-836f-610f69412fdb.jpg"
+    },
+    "The Bugs Bunny Crazy Castle 2": {
+      "art": "r2_e5cf385e-e079-47a9-8420-5babf9e35742.jpg"
+    },
+    "The Final Fantasy Legend": {
+      "art": "2621a8ce-9e04-440a-8c38-da8f91dc9daa.png",
+      "height": 15
+    },
+    "The Legend of Zelda: Link's Awakening": {
+      "art": "209c798c-3332-4e92-afeb-f333742a1501.jpg",
+      "logo": "r2_3f39a796-f75e-45a0-8cc7-220ba04d02d6.png"
+    },
+    "Wario Land II": {
+      "art": "r2_e4fdf839-6cfe-4340-8fc6-7cfa391fcf79.png"
+    },
+    "Wario Land: Super Mario Land 3": {
+      "art": "6e600e36-9a49-4b41-b9bc-55eb9812030c.jpg"
+    },
+    "Yoshi's Cookie": {
+      "art": "r2_b637c1bb-73a9-42ff-aa56-067deb06c727.jpg"
+    }
+  },
+  "Nintendo Game Boy Advance": {
+    "Castlevania: Aria of Sorrow": {
+      "art": "6e29c573-4de6-4ba9-918b-147952796b10.jpg"
+    },
+    "Metroid Fusion": {
+      "art": "6e710e66-3704-409d-ba78-6e78b4b0bcb5.jpg",
+      "height": 15
+    },
+    "Metroid: Zero Mission": {
+      "art": "r2_7bd6f062-2142-4abc-b58f-a4d9774ed3e3.jpg"
+    },
+    "Pokémon Emerald Version": {
+      "art": "1078a947-cb1e-4831-a052-62f38bddcf74.jpg"
+    },
+    "Pokémon FireRed Version": {
+      "art": "3ec8f9b3-6d04-4c38-97c0-5f0ecbbde7a8.jpg"
+    },
+    "The Legend of Zelda: The Minish Cap": {
+      "art": "r2_9cb02220-fd03-41b4-a5ec-31a7eec5de09.jpg"
+    }
+  },
+  "Nintendo Game Boy Color": {
+    "007: The World is Not Enough": {
+      "art": "3eab9db5-f518-493d-9c55-5ce06d38587e.jpg"
+    },
+    "1942": {
+      "art": "54e49a3d-a4a3-40d5-81b8-e98bec8ee61e.jpg"
+    },
+    "Bionic Commando: Elite Forces": {
+      "art": "4ed7b6f3-1f65-4b0e-8942-aeba281f8795.png"
+    },
+    "Donkey Kong Country": {
+      "art": "f997c75b-c20d-4dbd-bd59-08d1d7cd2635.jpg"
+    },
+    "Dragon Warrior I & II": {
+      "art": "r2_5b1c75ca-f01c-4134-91f8-7eb13f982087.jpg"
+    },
+    "Dragon Warrior III": {
+      "art": "r2_1c52e1f8-13ef-4325-a49c-8d713e67bf1c.jpg"
+    },
+    "Game & Watch Gallery 2": {
+      "art": "r2_82b08c42-1161-4661-b698-07f844a91fc8.jpg"
+    },
+    "Game & Watch Gallery 3": {
+      "art": "r2_068a9222-d7ec-4abf-b3cb-4a578daba9a7.jpg"
+    },
+    "Kirby Tilt 'n' Tumble": {
+      "art": "449dfca8-58fa-43e9-90a6-2efaaf3e3ebf.jpg"
+    },
+    "Mario Golf": {
+      "art": "6305c07e-b5fd-482d-9b3a-a99ee3805fad.jpg"
+    },
+    "Mario Tennis": {
+      "art": "e89281ef-c809-4cf5-991d-6a780e5074c8.jpg"
+    },
+    "Mega Man Xtreme": {
+      "art": "f69748e7-c0cd-407d-a2f5-0d0981c92fe1.jpg",
+      "height": 0
+    },
+    "Mega Man Xtreme 2": {
+      "art": "r2_220c6040-93fb-41b9-8928-05eb8b9b7dab.png"
+    },
+    "Metal Gear Solid": {
+      "art": "r2_2510adf5-394e-41c1-abf6-a39e03e29851.jpg"
+    },
+    "Pokémon Crystal Version": {
+      "art": "4e6d1c4a-6da8-43f7-9411-15d3a584bd4c.jpg",
+      "height": 20
+    },
+    "Pokémon Gold Version": {
+      "art": "281ee2ac-9596-4254-9174-45d08b60c666.jpg",
+      "height": 100
+    },
+    "Pokémon Pinball": {
+      "art": "r2_a80a5957-42d0-49b8-a511-f48accc2236d.jpg"
+    },
+    "Pokémon Puzzle Challenge": {
+      "art": "d9952253-2c7b-40b4-ae07-c2fd323e0cee.jpg"
+    },
+    "Pokémon Silver Version": {
+      "art": "b6f85634-3643-40aa-bd25-2db8b7cb5bdb.jpg"
+    },
+    "Pokémon Trading Card Game": {
+      "art": "26ccc2b8-cdb8-4f74-adaf-9b2b843c1069.png",
+      "height": 50
+    },
+    "Resident Evil Gaiden": {
+      "art": "d61dde84-9926-4df1-9e04-f9c608089f58.jpg"
+    },
+    "Shantae": {
+      "art": "r2_6b7aa38f-13e8-4b0b-a4a2-178a8df9c9b7.jpg"
+    },
+    "Street Fighter Alpha: Warriors' Dreams": {
+      "art": "r2_47b1dd63-3a9a-43f6-9918-29823541bdf4.jpg"
+    },
+    "Super Mario Bros. Deluxe": {
+      "art": "36280177-4224-43d9-8e44-3b2abcc8cced.jpg",
+      "height": 50
+    },
+    "Super Mario Land 2: 6 Golden Coins DX": {
+      "art": "r2_b7e265ba-845e-4e7e-a5c5-6fdda8ff0ea2.png",
+      "height": 37.5
+    },
+    "Tetris DX": {
+      "art": "84bc2045-a8c5-4b64-8e33-0cc0b03ec6da.jpg"
+    },
+    "The Legend of Zelda: Link's Awakening DX": {
+      "art": "baff287a-f5c3-4545-8af8-a8f0448a4426.jpg",
+      "height": 20
+    },
+    "The Legend of Zelda: Oracle of Ages": {
+      "art": "e83012c7-c8c1-4b6c-a06a-58710894f40b.png"
+    },
+    "The Legend of Zelda: Oracle of Seasons": {
+      "art": "f498fe4e-7487-4c7f-90ad-4697180eb98a.jpg"
+    },
+    "Wario Land 3": {
+      "art": "r2_7bcc87f8-5f2d-46fe-b907-ac0ac4f2aaa3.jpg",
+      "height": 20
+    },
+    "Wario Land II": {
+      "art": "cb910b18-8f36-4cd9-9fef-ed5bc615cd43.png"
+    }
+  },
+  "Sega Genesis": {
+    "Altered Beast": {
+      "art": "7e56fcd9-1dcc-42c2-8454-784eb719572f.jpg"
+    },
+    "Castlevania: Bloodlines": {
+      "art": "r2_8710c7a8-b6e2-4be3-b56e-65dda8e45215.jpg",
+      "height": 0
+    },
+    "Comix Zone": {
+      "art": "r2_5d0ffbfa-273d-4549-9996-4ff44a6d00ea.png"
+    },
+    "Contra: Hard Corps": {
+      "art": "1ee7a118-07a6-4a0d-95c2-af83c0d77196.jpg"
+    },
+    "Disney's Aladdin": {
+      "art": "0b7c0613-74b8-4b15-b42c-309cb204215c.jpg"
+    },
+    "Sonic the Hedgehog": {
+      "art": "r2_d38d27e9-5a66-40c8-9655-8a5d8fb4d325.jpg"
+    },
+    "Sonic the Hedgehog 2": {
+      "art": "r2_3b77efe6-0669-4c2e-b249-f6742fabc572.jpg"
+    },
+    "Sonic the Hedgehog 3": {
+      "art": "r2_ff9a3445-8de3-4f2e-8f46-d9803929afbd.jpg"
+    },
+    "Streets of Rage": {
+      "art": "fe05ade7-b7b0-4c5b-b0a5-1426fa54ec42.png"
+    },
+    "Streets of Rage 2": {
+      "art": "r2_eb567fe9-3f8d-474f-ade4-8f7ea72b44a1.jpg"
+    },
+    "Streets of Rage 3": {
+      "art": "43b11d02-0d14-4dd6-a734-425eadc7b75b.jpg"
+    }
+  },
+  "Sony Playstation": {
+    "CTR: Crash Team Racing": {
+      "art": "cc13c92c-08c8-4910-be1a-a413b926ac75.jpg"
+    },
+    "Castlevania: Symphony of the Night": {
+      "art": "2dd1d81a-6cf6-4359-ace8-97ab375956fd.png"
+    },
+    "Chrono Cross": {
+      "art": "27cf3a2d-10d9-423d-8336-063de1fe0048.jpg"
+    },
+    "Crash Bandicoot": {
+      "art": "d9029bf7-22d3-4cfe-843d-102435d34096.jpg",
+      "height": 20
+    },
+    "Crash Bandicoot 2: Cortex Strikes Back": {
+      "art": "r2_c44dc6a6-a438-4ddf-ae0e-18657c2ae70d.jpg",
+      "height": 20
+    },
+    "Crash Bandicoot: Warped": {
+      "art": "ba797b07-cdc8-43cd-ba96-4e783c3aa17c.jpg",
+      "height": 0
+    },
+    "Final Fantasy IX": {
+      "art": "r2_03124033-1237-4eb5-a828-73773e057b25.png",
+      "height": 30
+    },
+    "Final Fantasy VII": {
+      "art": "r2_ee46ba8f-79d4-424e-af04-72e569f15dd5.jpg"
+    },
+    "Final Fantasy VIII": {
+      "art": "caec2a45-6680-4388-90ef-03c6a574ba83.jpg",
+      "logo": "r2_80cae419-1cdd-4691-8fe5-6e063032d55f.png"
+    },
+    "Gran Turismo 2": {
+      "art": "r2_216a0ede-7a41-4157-a4d9-45c88ec35af4.jpg"
+    },
+    "Metal Gear Solid": {
+      "art": "76c988ba-4899-4ae0-99e5-22a583c9cb70.jpg"
+    },
+    "Parasite Eve": {
+      "art": "d22bd44e-a7a8-4a9c-8b0a-cd45d16f9047.jpg"
+    },
+    "Resident Evil 2": {
+      "art": "2b44c72f-c4a1-4d0a-a9a3-894243c6068b.jpg"
+    },
+    "Resident Evil 3: Nemesis": {
+      "art": "3a623114-b68d-45ef-877f-5683fa2b72d6.jpg",
+      "height": 20
+    },
+    "Silent Hill": {
+      "art": "4125ee52-40ab-4092-8034-534d79e3e3c3.jpg"
+    },
+    "Tekken 3": {
+      "art": "8a16f8ae-d102-4aff-bf70-f240a46fe701.jpg"
+    }
+  },
+  "Super Nintendo Entertainment System": {
+    "ActRaiser": {
+      "art": "cbdbeb7a-fc18-4d0c-9464-b382fe9f6db2.jpg"
+    },
+    "Castlevania: Dracula X": {
+      "art": "0d395cff-fe2d-4e1b-9b72-9c7cfcae1988.jpg",
+      "height": 10
+    },
+    "Chrono Trigger": {
+      "art": "r2_8ee54bef-3070-44aa-b621-1b308d5272c0.jpg",
+      "logo": "r2_f488b90f-80ad-43c5-acce-aa75c4ee41ca.png"
+    },
+    "Contra III: The Alien Wars": {
+      "art": "r2_8238f0b7-6501-474b-afc9-c181bf3cc693.jpg"
+    },
+    "Disney's Aladdin": {
+      "art": "2866d2cf-eb73-4941-9a5b-171e3be85cd4.jpg"
+    },
+    "Donkey Kong Country": {
+      "art": "r2_ea111283-90df-4c82-8723-6ea7de9e3cab.jpg"
+    },
+    "Donkey Kong Country 2: Diddy's Kong Quest": {
+      "art": "r2_b6fbc46f-5c7d-44b5-a66d-932e9ad013a4.png"
+    },
+    "Donkey Kong Country 3: Dixie Kong's Double Trouble!": {
+      "art": "0512432b-279f-414b-af15-9a01762b98a2.jpg"
+    },
+    "EarthBound": {
+      "art": "e62ccd0c-e4e9-48be-9b95-27754fddb899.jpg",
+      "height": 20
+    },
+    "F-Zero": {
+      "art": "r2_dc9bbb0c-43c4-46cd-9d00-cf31c1aace41.jpg"
+    },
+    "Final Fantasy VI": {
+      "art": "3df43a76-9079-4350-b772-e88decbc45d8.png",
+      "height": 20
+    },
+    "Killer Instinct": {
+      "art": "6f6f0482-045c-4883-a2ba-614d783c82af.png"
+    },
+    "Mega Man X": {
+      "art": "a703725b-7868-4498-8157-116007d7ce37.jpg"
+    },
+    "Secret of Mana": {
+      "art": "r2_1321260c-27f3-4cca-ba2b-6ffa8cc15b67.jpg"
+    },
+    "Star Fox": {
+      "art": "r2_d84dc74c-de8d-404a-b078-36a2204cf777.png"
+    },
+    "Street Fighter II Turbo": {
+      "art": "b9c1361a-5d70-4f94-8e5c-9b7bb060ef51.png"
+    },
+    "Super Castlevania IV": {
+      "art": "a4d3dfb8-2285-452b-b06e-577c7cab00f5.jpg"
+    },
+    "Super Ghouls 'n Ghosts": {
+      "art": "r2_3d8e7800-5394-4ac3-81b2-d06f49a1d512.jpg"
+    },
+    "Super Mario All-Stars": {
+      "art": "r2_27b899f3-7e98-4bdf-b3b7-3cc06bc707a8.jpg"
+    },
+    "Super Mario All-Stars / Super Mario World": {
+      "art": "97896a4d-ced9-4be8-a2ff-4ee2027a392a.jpg"
+    },
+    "Super Mario Kart": {
+      "art": "r2_11757c96-5035-45f0-9380-2a4776b32884.jpg"
+    },
+    "Super Mario RPG: Legend of the Seven Stars": {
+      "art": "a9ccdb91-90e0-4151-b17e-28a90317589c.jpg"
+    },
+    "Super Mario World": {
+      "art": "7d29489c-8f7a-42db-9bee-80ab80733d8f.jpg"
+    },
+    "Super Mario World 2: Yoshi's Island": {
+      "art": "9a686530-d3f0-4778-9a28-0081f232f082.jpg"
+    },
+    "Super Metroid": {
+      "art": "r2_ac4ae22f-57ab-4f7f-9561-b4d6e2a7a77c.jpg"
+    },
+    "Super Punch-Out!!": {
+      "art": "443f4034-4fc1-45cb-bfe6-88affdd0948a.png"
+    },
+    "Teenage Mutant Ninja Turtles IV: Turtles in Time": {
+      "art": "r2_90ca9f67-be20-40fb-9d98-bf8d101ab733.jpeg"
+    },
+    "The Legend of Zelda: A Link to the Past": {
+      "art": "7db1909b-365e-43ec-ba39-6255b64fc965.jpg",
+      "height": 0
+    }
+  }
+}
