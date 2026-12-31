@@ -1154,7 +1154,8 @@ main.resting .tile.focused {
 }
 
 #who,
-#wifi {
+#wifi,
+#sync {
   position: fixed;
   inset: 0;
   z-index: 3;
@@ -1166,7 +1167,8 @@ main.resting .tile.focused {
 }
 
 #who .content,
-#wifi .content {
+#wifi .content,
+#sync .content {
   position: absolute;
   inset: 0;
   display: flex;
@@ -1206,7 +1208,8 @@ main.resting .tile.focused {
 }
 
 #who.gone,
-#wifi.gone {
+#wifi.gone,
+#sync.gone {
   opacity: 0;
   visibility: hidden;
 }
@@ -1231,7 +1234,7 @@ main.resting .tile.focused {
   opacity: 0 !important;
 }
 
-#who.chosen .person.focused .face {
+#who.chosen .person.focused :is(.face, .badge) {
   transform: scale(1.26);
   transition: transform 0.6s cubic-bezier(0.2, 0, 0.1, 1);
 }
@@ -1248,7 +1251,8 @@ main.resting .tile.focused {
 }
 
 #who h1,
-#wifi h1 {
+#wifi h1,
+#sync h1 {
   font-size: 3.1em;
   font-weight: 400;
   line-height: 1.2;
@@ -1311,7 +1315,7 @@ main.resting .tile.focused {
 }
 
 #who .people p {
-  margin-top: 2vw;
+  margin-top: 2.9vw;
   color: var(--muted);
   font-size: 1.12em;
   font-weight: 500;
@@ -1319,6 +1323,47 @@ main.resting .tile.focused {
   letter-spacing: 0.015em;
   text-align: center;
   transition: color 0.2s;
+}
+
+#who .people .person {
+  position: relative;
+}
+
+/** The badge of who has cloud saves, on the ring around the picture. It grows with it. */
+#who .people .badge {
+  --size: 2.8vw;
+  position: absolute;
+  top: calc(12.5vw - var(--size) / 2);
+  left: calc(50% - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ground);
+  color: var(--text);
+  box-shadow:
+    inset 0 0 0 0.11vw var(--text),
+    0 0 0 0.26vw var(--ground);
+  filter: brightness(0.5);
+  transform-origin: 50% calc(var(--size) / 2 - 6.25vw);
+  transition:
+    transform var(--move),
+    filter 0.2s;
+  animation: appear 0.35s ease-out;
+}
+
+#who .people .focused .badge {
+  filter: none;
+  transform: scale(1.12);
+}
+
+#who .people .badge svg {
+  width: 2.05vw;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linejoin: round;
 }
 
 #who .person.focused p {
@@ -1385,7 +1430,8 @@ main.resting .tile.focused {
 }
 
 #who .options,
-#wifi .options {
+#wifi .options,
+#sync .options {
   width: 20vw;
   margin: 0;
   padding: 0;
@@ -1394,7 +1440,8 @@ main.resting .tile.focused {
 }
 
 #who .options li,
-#wifi .options li {
+#wifi .options li,
+#sync .options li {
   height: 6.4vh;
   display: grid;
   place-items: center;
@@ -1405,7 +1452,8 @@ main.resting .tile.focused {
 }
 
 #who .options li.focused,
-#wifi .options li.focused {
+#wifi .options li.focused,
+#sync .options li.focused {
   background: var(--text);
   color: var(--ground);
 }
@@ -1477,7 +1525,8 @@ main.resting .tile.focused {
   opacity: 0.65;
 }
 
-#wifi .soft:is(p) {
+#wifi .soft:is(p),
+#sync .soft:is(p) {
   color: var(--muted);
 }
 
@@ -1642,8 +1691,153 @@ main.resting .tile.focused {
   }
 }
 
-#wifi {
+#wifi,
+#sync {
   z-index: 4;
+}
+
+#sync .content {
+  gap: 5vh;
+  text-align: center;
+}
+
+#sync .content > p {
+  max-width: 44em;
+  font-size: 1.12em;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+#sync :is(.on-starting, .on-syncing) img {
+  width: 4.22vw;
+  animation: turn 1.05s linear infinite;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/** What the list says, with one text in the place of the other. */
+#sync .status {
+  display: grid;
+  place-items: center;
+}
+
+#sync .status p {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  font-size: 1.12em;
+  transition: opacity 0.4s;
+}
+
+#sync .status .gone {
+  opacity: 0;
+}
+
+#sync .status img {
+  width: 1.3em;
+  animation: turn 1.05s linear infinite;
+}
+
+#sync .on-offer .options {
+  width: 24vw;
+}
+
+#sync .connect {
+  display: flex;
+  align-items: center;
+  gap: 4.5vw;
+  text-align: left;
+}
+
+#sync .connect p {
+  font-size: 1.2em;
+}
+
+#sync .qr {
+  width: 15vw;
+  border-radius: 1vw;
+  background: #fff;
+  fill: #000;
+}
+
+#sync .connect .code {
+  margin: 2.4vh 0;
+  font-size: 4.2em;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+}
+
+#sync .games {
+  --line: 7vh;
+  width: 50vw;
+  height: calc(var(--line) * var(--count));
+  overflow: hidden;
+  transition: height var(--move);
+}
+
+#sync .games ul {
+  padding: 0;
+  list-style: none;
+  transition: transform var(--move);
+}
+
+#sync .games li {
+  animation: arrive 0.5s ease-out;
+  height: var(--line);
+  padding: 0 1.3em;
+  display: flex;
+  align-items: center;
+  gap: 1.5em;
+  border-radius: 99em;
+  color: #c9c4d4;
+  font-size: 1.15em;
+  font-weight: 500;
+  text-align: left;
+}
+
+#sync .games li.focused {
+  background: var(--text);
+  color: var(--ground);
+}
+
+#sync .games span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/** A save that is not syncing. */
+#sync .alert {
+  flex: none;
+  width: 1.45em;
+  fill: #e5484d;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+#sync .alert circle {
+  stroke: none;
+}
+
+#sync .games span small {
+  margin-left: 0.9em;
+}
+
+#sync .on-game .console {
+  margin-top: -3.5vh;
+}
+
+#sync .games small {
+  font-size: 0.85em;
+  opacity: 0.65;
 }
 
 :is(#top, #corner) .lens > .waves {
@@ -1700,13 +1894,13 @@ main.resting .tile.focused {
 }
 
 /** What changes inside a screen: the old one leaves first, and then the new one settles in. */
-:is(#who, #wifi) .content,
+:is(#who, #wifi, #sync) .content,
 #gamepad :is(h1, p, .orb),
 #pause .list.leaving + .list {
   animation: arrive 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s backwards;
 }
 
-:is(#who, #wifi) .content.leaving,
+:is(#who, #wifi, #sync) .content.leaving,
 #gamepad :is(h1, p).leaving,
 #pause .list.leaving,
 #corner .account.leaving {
@@ -1814,7 +2008,7 @@ main.resting .tile.focused {
 }
 
 .choices li,
-:is(#who, #wifi) li {
+:is(#who, #wifi, #sync) li {
   transition:
     background 0.12s,
     color 0.12s;

@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import type { Avatar, Game, Library, Player, System, Wifi } from '../shared.ts';
+import type {
+  Api,
+  Avatar,
+  Game,
+  Library,
+  Player,
+  Sync,
+  SyncedGame,
+  System,
+  Wifi,
+} from '../shared.ts';
 import { Backdrop, Banner } from './components/Banner.tsx';
 import { Clock } from './components/Clock.tsx';
 import { COLUMNS, ConsolePage } from './components/ConsolePage.tsx';
@@ -22,6 +32,7 @@ import { GamepadScreen } from './components/GamepadScreen.tsx';
 import { Notices } from './components/Notices.tsx';
 import { SearchScreen } from './components/SearchScreen.tsx';
 import { Splash } from './components/Splash.tsx';
+import { SyncScreen } from './components/SyncScreen.tsx';
 import { Waking } from './components/Waking.tsx';
 import { ConsoleLogo } from './components/Tile.tsx';
 import { Face, WhoScreen } from './components/WhoScreen.tsx';
@@ -47,6 +58,7 @@ import type { Action } from './repeater.ts';
 import { useRest } from './rest.ts';
 import { watchSelect } from './select.ts';
 import { play, toggleMute } from './sound.ts';
+import { actOnSync, gamesView, OFFER, withGames, type SyncView } from './sync.ts';
 import { actOnWho, editView, firstView, withName, type Who } from './who.ts';
 import {
   actOnWifi,
@@ -86,6 +98,8 @@ const MENU_CLOSES = 200;
 const DARKENS = 900;
 /** The least that it says that a player is being deleted. */
 const DELETING = 2500;
+/** The same for syncing a game by hand. */
+const SYNCING = 900;
 
 const api = window.retrostation;
 
@@ -247,6 +261,20 @@ function App() {
   });
   /** The Wi-Fi networks in reach, once they are known. */
   const [wifis, setWifis] = useState<Wifi[] | null>(null);
+  /** How the saves of the player are synced, or null when they can't be. */
+  const [synced, setSynced] = useState<Sync | null>(null);
+  const [sync, setSync] = useState<{ open: boolean; now: SyncView }>({
+    open: false,
+    now: { view: 'starting' },
+  });
+  /** The players with cloud saves. */
+  const [clouds, setClouds] = useState<string[]>([]);
+  /** Where the focus was in the list of cloud saves. */
+  const place = useRef(0);
+  /** Whether cloud saves are being offered to a new player, before showing the games. */
+  const offering = useRef(false);
+  /** Which time a code was asked for, so that one that comes late is not shown. */
+  const asked = useRef(0);
   const [network, lookAtNetwork] = useNetwork(!playing);
   const waking = useWaking();
   const asking = useMissingGamepad(!playing && !waiting.open && !waking);
@@ -288,6 +316,8 @@ function App() {
     setOff(OFF_CLOSED);
     setPlayer(null);
     setWifi((now) => ({ ...now, open: false }));
+    offering.current = false;
+    setSync((now) => ({ ...now, open: false }));
   }, []);
 
   /** A gamepad that is turned on brings back the question of who is playing. */
@@ -323,6 +353,37 @@ function App() {
       if (offered.current) return;
       offered.current = true;
       setMenu((now) => (now.open ? { ...now, index: now.index + 1 } : now));
+    });
+    void api.sync().then(setSynced);
+    const lookAtClouds = async (): Promise<void> => setClouds(await api.syncedPlayers());
+    void lookAtClouds();
+    api.onSync((next) => {
+      setSynced(next);
+      void lookAtClouds();
+      const { connected, problem } = next;
+      if (problem) {
+        setSync((before) =>
+          before.open && before.now.view === 'code'
+            ? { open: true, now: { view: 'failed', problem, index: 0 } }
+            : before,
+        );
+      }
+      if (!connected) return;
+      if (offering.current) {
+        offering.current = false;
+        setSync((before) => ({ ...before, open: false }));
+        setWho((before) => ({ ...before, open: false }));
+        return setNotice({ text: 'Your saves sync with Google Drive.', sticky: false });
+      }
+      void api.syncedGames().then((games) =>
+        setSync((before) => {
+          if (!before.open) return before;
+          if (before.now.view === 'code') return { open: true, now: gamesView(games) };
+          return before.now.view === 'games'
+            ? { open: true, now: withGames(before.now, games) }
+            : before;
+        }),
+      );
     });
     api.onAwake(() => {
       setWaiting((now) => ({ ...now, open: false }));
@@ -453,8 +514,8 @@ function App() {
     update({ ...now, page: null });
   };
 
-  /** Goes to the games, with the zoom going into the picture under the focus. */
-  const closeWho = (): void => {
+  /** Makes the zoom to the games go into the picture under the focus. */
+  const aimWho = (): void => {
     const face = document
       .querySelector('#who .content:not(.leaving) .focused .face')
       ?.getBoundingClientRect();
@@ -462,6 +523,10 @@ function App() {
     document
       .querySelector<HTMLElement>('#who .content:not(.leaving)')
       ?.style.setProperty('--origin', origin ?? 'center');
+  };
+
+  const closeWho = (): void => {
+    aimWho();
     setWho((now) => ({ ...now, open: false }));
   };
 
@@ -471,7 +536,7 @@ function App() {
   };
 
   /** Shows the games of a player, unless they are the ones on the screen. */
-  const choose = async (find: () => Player | Promise<Player>): Promise<void> => {
+  const choose = async (find: () => Player | Promise<Player>, isNew = false): Promise<void> => {
     if (choosing.current) return;
     choosing.current = true;
     play('welcome');
@@ -493,7 +558,12 @@ function App() {
       setPlayer(next);
       setTop(null);
       await Promise.all([painted(), seen]);
-      closeWho();
+      const isOnline = network ? network.internet : navigator.onLine;
+      if (isNew && synced && isOnline) {
+        aimWho();
+        offering.current = true;
+        setSync({ open: true, now: OFFER });
+      } else closeWho();
     } catch (error) {
       setWho(({ now }) => ({ now, open: true }));
       setNotice({ text: (error as Error).message, sticky: false });
@@ -534,7 +604,7 @@ function App() {
         const added = await api.addPlayer(name, avatar);
         setPlayers([...players, added]);
         return added;
-      });
+      }, true);
     }
     if ('save' in next) {
       const { save } = next;
@@ -589,11 +659,75 @@ function App() {
     await api.finishUpdate();
   };
 
+  /** Asks for the code that connects to Google Drive, and shows it. */
+  const connect = async (): Promise<void> => {
+    const time = ++asked.current;
+    setSync({ open: true, now: { view: 'starting' } });
+    const code = await api.connectSync();
+    const now: SyncView =
+      typeof code === 'string'
+        ? { view: 'failed', problem: code, index: 0 }
+        : { view: 'code', ...code };
+    if (time === asked.current) setSync((before) => (before.open ? { ...before, now } : before));
+  };
+
+  const openSync = async (): Promise<void> => {
+    if (!synced?.connected) return connect();
+    place.current = 0;
+    setSync({ open: true, now: gamesView(await api.syncedGames()) });
+  };
+
+  /** Does something with the cloud save of a game, and goes back to the list. */
+  const changeSave = async (game: SyncedGame, change: Api['syncGame']): Promise<void> => {
+    setSync({ open: true, now: { view: 'syncing', game } });
+    const seen = new Promise((resolve) => setTimeout(resolve, SYNCING));
+    const problem = change(game.id).catch((error: Error) => error.message);
+    const [text] = await Promise.all([problem, seen]);
+    if (text) setNotice({ text, sticky: false });
+    const games = await api.syncedGames();
+    const now = gamesView(games, place.current);
+    setSync((before) => (before.open ? { ...before, now } : before));
+  };
+
+  /** Leaves the screen of the saves, to the games if they were not on the screen yet. */
+  const leaveSync = (): void => {
+    offering.current = false;
+    asked.current++;
+    api.cancelSync();
+    setSync((now) => ({ ...now, open: false }));
+    setWho((now) => ({ ...now, open: false }));
+  };
+
+  /** What the buttons do while the screen of the saves is open. */
+  const stepOnSync = async (action: Action, repeated: boolean): Promise<void> => {
+    const { now } = sync;
+    const next = actOnSync(now, action);
+    if (next === now) return;
+    if ('view' in next) {
+      if (next.view === now.view) tick('move', repeated);
+      else play(action === 'back' ? 'back' : 'open');
+      if (next.view === 'games') place.current = next.index;
+      return setSync({ open: true, now: next });
+    }
+    play(action === 'back' ? 'back' : 'open');
+    if ('connect' in next) return connect();
+    if ('sync' in next) return changeSave(next.sync, api.syncGame);
+    if ('remove' in next) return changeSave(next.remove, api.deleteCloudSave);
+    if ('disconnect' in next) {
+      setSync({ open: false, now });
+      await api.disconnectSync();
+      const text = 'Cloud saves are off. Your saves stay here and in Google Drive.';
+      return setNotice({ text, sticky: false });
+    }
+    leaveSync();
+  };
+
   /** Does what was chosen in a menu, once it has closed. */
   const leave = async ({ action, doing }: MenuItem): Promise<void> => {
     await new Promise((resolve) => setTimeout(resolve, MENU_CLOSES));
     if (action === 'players') return askWho();
     if (action === 'edit') return setWho({ open: true, now: editView(player!) });
+    if (action === 'sync') return openSync();
     if (action === 'quit') return api.quit();
     if (action === 'update') return installUpdate(doing);
     setWaiting({ open: true, text: doing, final: true });
@@ -608,7 +742,7 @@ function App() {
     setNotice({ text: `It could not go to sleep. ${error}`, sticky: false }),
   );
 
-  const items = state ? menuOf(state.library.canTurnOff, canUpdate) : [];
+  const items = state ? menuOf(state.library.canTurnOff, canUpdate, synced !== null) : [];
 
   const openWifi = (): void => {
     play('open');
@@ -765,6 +899,7 @@ function App() {
   const screen = [
     who.open && who.now.view,
     wifi.open && wifi.now.view,
+    sync.open && sync.now.view,
     menu.open,
     off.open,
     state?.page?.system.id,
@@ -795,11 +930,14 @@ function App() {
       play('back');
       return setWifi((now) => ({ ...now, open: false }));
     }
+    if (sync.open && action !== 'home') return void stepOnSync(action, repeated);
+    if (sync.open && who.open) return leaveSync();
     if (who.open) return void stepOnWho(action, repeated);
     if (action === 'home') {
       if (wifi.open && wifi.now.view === 'joining') return;
       play('open');
       setMenu((now) => ({ ...now, open: false }));
+      setSync((now) => ({ ...now, open: false }));
       setWifi((now) => ({ ...now, open: false }));
       return askWho();
     }
@@ -926,6 +1064,7 @@ function App() {
           <Clock />
         </div>
       )}
+      <SyncScreen {...sync} syncing={synced?.syncing ?? false} tint={tint} />
       <WifiScreen {...wifi} list={wifis} tint={tint} />
       {players && (
         <WhoScreen
@@ -935,6 +1074,7 @@ function App() {
           chosen={Boolean(who.chosen)}
           players={players}
           avatars={avatars}
+          clouds={clouds}
           tint={tint}
           above={off.focused !== null}
         >

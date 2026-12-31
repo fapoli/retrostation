@@ -44,6 +44,17 @@ const EDIT: MenuItem = {
   icon: 'm5 19 .9-3.9L16.4 4.6a1.6 1.6 0 0 1 2.3 0l.7.7a1.6 1.6 0 0 1 0 2.3L8.9 18.1zM14.5 6.5l3 3',
 };
 
+/** The drawing of a cloud. */
+export const CLOUD =
+  'M7.2 18.5h9.9a4.2 4.2 0 0 0 .7-8.35 6 6 0 0 0-11.5 1.2 3.6 3.6 0 0 0 .9 7.15z';
+
+const SYNC: MenuItem = {
+  text: 'Cloud saves',
+  action: 'sync',
+  doing: '',
+  icon: CLOUD,
+};
+
 const QUIT: MenuItem = {
   text: 'Quit RetroStation',
   action: 'quit',
@@ -53,14 +64,15 @@ const QUIT: MenuItem = {
 
 /** One line of the menu, and what is said while it is being done. */
 export type MenuItem = Choice & {
-  action: PowerAction | 'players' | 'edit' | 'quit' | 'update';
+  action: PowerAction | 'players' | 'edit' | 'quit' | 'update' | 'sync';
   doing: string;
 };
 
-/** What is in the menu of the player: updating, editing it, changing to another one and leaving. */
-export const menuOf = (canTurnOff: boolean, canUpdate: boolean): MenuItem[] => [
+/** What is in the menu of the player: updating, editing it, syncing its saves, changing to another one and leaving. */
+export const menuOf = (canTurnOff: boolean, canUpdate: boolean, canSync: boolean): MenuItem[] => [
   ...(canUpdate ? [UPDATE] : []),
   EDIT,
+  ...(canSync ? [SYNC] : []),
   SWITCH,
   ...offMenuOf(canTurnOff),
 ];

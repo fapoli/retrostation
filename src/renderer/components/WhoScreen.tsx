@@ -6,6 +6,7 @@ import { DELETES, EDITS, MAX_PLAYERS, NAME_KEYS, type Who } from '../who.ts';
 import { Fade } from './Fade.tsx';
 import { Keys } from './Keyboard.tsx';
 import { Light } from './Light.tsx';
+import { CLOUD } from './Power.tsx';
 
 /** A face in a circle, or the first letter of the name until there is a picture. */
 export function Face({ avatar, name }: { avatar: Avatar | undefined; name: string }) {
@@ -27,6 +28,8 @@ interface Props {
   chosen: boolean;
   players: Player[];
   avatars: Avatar[];
+  /** The players with cloud saves. */
+  clouds: string[];
   /** The color of the light behind. */
   tint?: string;
   /** Whether the focus is on what is above the players. */
@@ -35,10 +38,10 @@ interface Props {
   children: ReactNode;
 }
 
-type AskedProps = Pick<Props, 'who' | 'players' | 'avatars' | 'above'>;
+type AskedProps = Pick<Props, 'who' | 'players' | 'avatars' | 'clouds' | 'above'>;
 
 /** What is asked now. */
-function Asked({ who, players, avatars, above }: AskedProps) {
+function Asked({ who, players, avatars, clouds, above }: AskedProps) {
   return (
     <>
       {who.view === 'people' && (
@@ -52,6 +55,13 @@ function Asked({ who, players, avatars, above }: AskedProps) {
                 className={i === who.index && !above ? 'person focused' : 'person'}
               >
                 <Face avatar={avatars.find(({ id }) => id === player.avatar)} name={player.name} />
+                {clouds.includes(player.id) && (
+                  <span className="badge">
+                    <svg viewBox="0.45 0.42 24 24" aria-label="Has cloud saves">
+                      <path d={CLOUD} />
+                    </svg>
+                  </span>
+                )}
                 <p>{player.name}</p>
               </div>
             ))}
@@ -132,6 +142,7 @@ export function WhoScreen({
   chosen,
   players,
   avatars,
+  clouds,
   tint,
   above,
   children,
@@ -161,7 +172,7 @@ export function WhoScreen({
       <Fade key={openings} id={who.view} value={who}>
         {(now, leaving) => (
           <div className={`content on-${now.view}${leaving ? ' leaving' : ''}`}>
-            <Asked who={now} players={players} avatars={avatars} above={above} />
+            <Asked who={now} players={players} avatars={avatars} clouds={clouds} above={above} />
           </div>
         )}
       </Fade>

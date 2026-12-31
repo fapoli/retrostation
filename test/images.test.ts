@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { deflateRawSync } from 'node:zlib';
 import { identifyImage } from '../src/main/identify.ts';
-import { consoleOf } from '../src/main/images.ts';
+import { codeOf, consoleOf } from '../src/main/images.ts';
 
 test('tells the console of a disc image by its contents', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'retrostation-'));
@@ -93,4 +93,26 @@ test('names a disc image after its file', () => {
   const max = { system: 'ps2', title: 'Max Payne', region: 'USA' };
   assert.deepEqual(identifyImage('/roms/Max Payne (USA).iso', 'ps2'), max);
   assert.equal(identifyImage('/roms/Ubuntu.iso', null), null);
+});
+
+test('reads the code of a game, which is in the names of its saves', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'retrostation-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const path = join(dir, 'disc.iso');
+  const codeWith = async (...parts: [number, string][]): Promise<string | null> => {
+    const file = Buffer.alloc(0x9000);
+    for (const [at, text] of parts) file.write(text, at, 'latin1');
+    await writeFile(path, file);
+    return codeOf(path);
+  };
+  assert.equal(await codeWith([0, 'GZLE01'], [0x1c, '\xc2\x33\x9f\x3d']), 'GZLE');
+  const packed: [number, string][] = [
+    [0, 'RVZ\x01'],
+    [0x58, 'GZLE01'],
+    [0x58 + 0x1c, '\xc2\x33\x9f\x3d'],
+  ];
+  assert.equal(await codeWith(...packed), 'GZLE');
+  assert.equal(await codeWith([0, 'RSPE01'], [0x18, '\x5d\x1c\x9e\xa3']), '52535045');
+  assert.equal(await codeWith([0x8001, 'CD001'], [0x8000 + 883, 'UCUS-98711|6']), 'UCUS98711');
+  assert.equal(await codeWith([0x8001, 'CD001']), null);
 });

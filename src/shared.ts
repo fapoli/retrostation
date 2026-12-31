@@ -114,6 +114,34 @@ export interface Wifi {
   connected: boolean;
 }
 
+/** How the saves of a player are kept in Google Drive. */
+export interface Sync {
+  connected: boolean;
+  /** Whether saves are going up or coming down now. */
+  syncing: boolean;
+  /** Why the code that was shown didn't connect. */
+  problem?: string;
+}
+
+/** A game whose saves are in Google Drive. */
+export interface SyncedGame {
+  /** What tells it apart from the others. */
+  id: string;
+  title: string;
+  /** The name of its console, or nothing when it is not known. */
+  console: string;
+  /** When its save was made. */
+  at: number;
+  /** Whether this console has another save, because it was also played on another one. */
+  apart: boolean;
+}
+
+/** What to type on a phone to connect to Google Drive, and where. */
+export interface SyncCode {
+  code: string;
+  address: string;
+}
+
 /** What can be done with a computer that only runs RetroStation. */
 export type PowerAction = 'sleep' | 'off' | 'restart';
 
@@ -162,6 +190,29 @@ export interface Api {
   /** Connects to a network, with a password if it needs one. Returns what went wrong, if anything. */
   joinWifi(name: string, password: string | null): Promise<string | null>;
   forgetWifi(name: string): Promise<void>;
+  /** How the saves of the player are synced, or null when they can't be. */
+  sync(): Promise<Sync | null>;
+  /**
+   * Asks for a code to connect to Google Drive, and waits for it to be accepted.
+   * Returns what went wrong when there is no code.
+   */
+  connectSync(): Promise<SyncCode | string>;
+  /** Stops waiting for the code to be accepted. */
+  cancelSync(): void;
+  disconnectSync(): Promise<void>;
+  /** Called when the way the saves are synced changes. */
+  onSync(listener: (sync: Sync) => void): void;
+  /** The games of the player with saves in Google Drive, the last ones first. */
+  syncedGames(): Promise<SyncedGame[]>;
+  /** The players with their saves in Google Drive. */
+  syncedPlayers(): Promise<string[]>;
+  /**
+   * Syncs a game now. When this console has another save, the one in Google Drive replaces it.
+   * Returns what went wrong, if anything.
+   */
+  syncGame(id: string): Promise<string | null>;
+  /** Deletes the cloud save of a game, not the one here. Returns what went wrong, if anything. */
+  deleteCloudSave(id: string): Promise<string | null>;
   /** How the gamepad is. While there is none, it looks for one in pairing mode and pairs it. */
   gamepad(): Promise<GamepadState>;
   /** Makes the gamepad in use rumble for some milliseconds. False if it can't be done from here. */

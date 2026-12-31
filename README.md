@@ -42,9 +42,11 @@ Games you add, rename or delete while RetroStation is open show up by themselves
 | Nintendo Wii         | `.iso`, `.wbfs`, `.rvz`         |
 | Nintendo 3DS         | `.3ds`, `.cci`, `.cxi`          |
 
-Name the discs of a game the same except for the number: `Game (USA) (Disc 1).chd`, `Game (USA) (Disc 2).chd`. `.chd` files take less space than `.cue` + `.bin`. Some consoles need their BIOS, and others work better with it: copy it to the `bios` folder with any name, and RetroStation knows which console it is from. The PlayStation 2, the Sega CD and the Saturn don't work without it. Nintendo 3DS games have to be decrypted.
+Name the discs of a game the same except for the number: `Game (USA) (Disc 1).chd`, `Game (USA) (Disc 2).chd`. `.chd` files take less space than `.cue` + `.bin`. Some consoles need their BIOS, and others work better with it: copy it to the `bios` folder with any name, and RetroStation knows which console it is from. The PlayStation 2, the Sega CD and the Saturn don't work without it, and the last two need the one from the region of each game. Nintendo 3DS games have to be decrypted.
 
 Your saved games, the art and the emulators are in `data`. To move to another computer, copy the folder without `node_modules`, `dist`, `data/emulators` and `data/discs`, and run `npm install` there.
+
+Each player can keep their saved games in their own Google Drive. RetroStation offers it to each new player, and it is also in the menu under the picture, as Cloud saves. It is accepted on a phone. The saves sync after each game, so they can go on in another RetroStation. If a game was played on two of them without syncing, each one keeps its own save and that game stops syncing, with a red mark in the list. Open it there to replace the save with the one in the cloud. The moments saved from the pause menu stay on each computer.
 
 `npm start -- --windowed` opens it in a window, and `npm run demo` shows it with every game in the database. On a Mac, `npm run install-mac` puts it in your Applications; run it again after moving the folder or updating.
 

@@ -17,22 +17,29 @@ import {
 } from '../shared.ts';
 import { Art } from './art.ts';
 import { Avatars } from './avatars.ts';
-import { hasBios, shareBios } from './bios.ts';
+import { missingBios, shareBios } from './bios.ts';
 import { withBackground } from './backgrounds.ts';
 import { Catalogue } from './catalogue.ts';
+import GOOGLE_APP from '../../resources/google.json' with { type: 'json' };
+import { DemoSync } from './demo-sync.ts';
+import { GOOGLE } from './drive.ts';
 import { loadConfig, type Config } from './config.ts';
-import { needsUnpacking, writePlaylist } from './discs.ts';
+import type { GameOfSave } from './cloud.ts';
+import { Clouds } from './clouds.ts';
+import { gameOf, needsUnpacking, writePlaylist } from './discs.ts';
 import { Downloads } from './downloads.ts';
 import { Emulators } from './emulators.ts';
 import { BIOS, DATA, RESOURCES, ROMS, ROOT } from './folders.ts';
 import type { Entry } from './launchbox.ts';
 import { Gamepads } from './gamepads.ts';
+import { codeOf } from './images.ts';
 import { resolveCommand, run } from './launch.ts';
 import { followNetwork, forgetWifi, joinWifi, network, wifis } from './network.ts';
 import { placePage } from './notch.ts';
 import { freePorts, PauseMenu, type PlayedGame, type Ports } from './pause.ts';
 import { addOptions } from './options.ts';
 import { FIRST, folderOf, Players, savesOf } from './players.ts';
+import { systemsOf } from './save-folders.ts';
 import { scan, tellRegions } from './scan.ts';
 import { Store, type Rom } from './store.ts';
 import { SYSTEMS } from './systems.ts';
@@ -77,6 +84,15 @@ let systemUpdating = false;
 // Lets the .asar files of an old Electron be deleted like any other file.
 process.noAsar = true;
 const updates = new Updates(ROOT);
+/** The cloud saves. Null when this copy of RetroStation has no app in Google. */
+const clouds =
+  GOOGLE_APP.id && !DEMO
+    ? new Clouds({ ...GOOGLE, ...GOOGLE_APP }, DATA, {
+        changed: (sync) => send('sync-changed', sync),
+        lost: () => send('notice', 'Google Drive was disconnected.', false),
+        gameOf: gameOfSave,
+      })
+    : null;
 /** The commit of the newest version of RetroStation, when it is not the one in use. */
 let newVersion: string | null = null;
 /** Whether there are updates of the system, which need a restart. */
@@ -88,6 +104,34 @@ const avatars = new Avatars(join(DATA, 'avatars'));
 const downloads = new Downloads(fetchArt);
 const watcher = new Watcher(() => send('changed'));
 let playing = false;
+
+/** The codes of the games whose saves are named after them, by the path of the game. */
+const codes = new Map<string, string | null>();
+const CODED = ['gamecube', 'wii', 'psp'];
+
+/** The game with a code. */
+async function gameWithCode(code: string): Promise<Rom | null> {
+  for (const rom of roms.values()) {
+    if (!CODED.includes(rom.system)) continue;
+    const path = rom.discs?.[0] ?? rom.path;
+    if (!codes.has(path)) codes.set(path, await codeOf(path).catch(() => null));
+    if (codes.get(path) === code) return rom;
+  }
+  return null;
+}
+
+/** The game of a save, by its emulator and the name of the file or the code that it has. */
+async function gameOfSave(key: string): Promise<GameOfSave | null> {
+  const name = key.slice(key.lastIndexOf('/') + 1);
+  if (name === 'pcsx-card2') return { title: 'Second memory card', system: 'psx' };
+  const systems = systemsOf(key);
+  const named = [...roms.values()].find(
+    ({ path, system }) => systems.includes(system) && gameOf(path) === name,
+  );
+  const found = named ?? (await gameWithCode(name));
+  if (found || systems.length !== 1) return found;
+  return { title: name, system: systems[0] };
+}
 
 /** The RetroArch core in a console's command. */
 const coreOf = (command: string[]): string | undefined =>
@@ -101,6 +145,7 @@ type Channel =
   | 'update'
   | 'notice'
   | 'avatars'
+  | 'sync-changed'
   | 'network-changed';
 
 function send(channel: Channel, ...args: unknown[]): void {
@@ -283,6 +328,7 @@ ipcMain.handle('save-player', (_, player: Player) => players.save(player));
 
 ipcMain.handle('remove-player', async (_, id: string): Promise<void> => {
   players.remove(id);
+  await clouds?.forget(id);
   const folders = savesOf(DATA, id);
   await Promise.all(folders.map((path) => rm(path, { recursive: true, force: true })));
   if (store.player === id) await usePlayer(FIRST);
@@ -291,6 +337,8 @@ ipcMain.handle('remove-player', async (_, id: string): Promise<void> => {
 ipcMain.handle('choose-player', async (_, id: string): Promise<Record<string, number>> => {
   if (!players.list().some((player) => player.id === id)) throw new Error('No such player.');
   await usePlayer(id);
+  demoSync?.use(id);
+  clouds?.use(id);
   return store.plays([...roms.values()]);
 });
 
@@ -483,9 +531,10 @@ ipcMain.handle('prepare', async (_, path: string): Promise<string | null> => {
   if (!rom || DEMO) return null;
   try {
     await shareBios(BIOS, SYSTEM_FILES);
-    if (!(await hasBios(rom.system, SYSTEM_FILES))) {
+    const missing = await missingBios(rom.system, SYSTEM_FILES, rom.discs?.[0] ?? path);
+    if (missing) {
       const { name } = SYSTEMS.find(({ id }) => id === rom.system)!;
-      return `${name} games need the BIOS of the console. Copy it to the BIOS folder.`;
+      return `This game needs the ${missing} of the ${name}. Copy it to the BIOS folder.`;
     }
     await prepare(rom.system);
     if (rom.discs) await openDiscs(rom.discs);
@@ -586,9 +635,20 @@ ipcMain.handle(
     !updating &&
     !looking &&
     !installing &&
+    !clouds?.syncing &&
     !emulators.busy &&
     !watcher.busy,
 );
+
+const demoSync = DEMO ? new DemoSync((sync) => send('sync-changed', sync)) : null;
+ipcMain.handle('sync', () => demoSync?.state() ?? clouds?.state() ?? null);
+ipcMain.handle('connect-sync', () => (demoSync ?? clouds)?.connect());
+ipcMain.on('cancel-sync', () => (demoSync ?? clouds)?.cancel());
+ipcMain.handle('disconnect-sync', () => (demoSync ?? clouds)?.disconnect());
+ipcMain.handle('synced-games', () => demoSync?.games([...roms.values()]) ?? clouds?.games() ?? []);
+ipcMain.handle('synced-players', () => (demoSync ?? clouds)?.players() ?? []);
+ipcMain.handle('sync-game', (_, id: string) => (demoSync ?? clouds)?.syncGame(id) ?? null);
+ipcMain.handle('delete-cloud-save', (_, id: string) => (demoSync ?? clouds)?.delete(id) ?? null);
 
 ipcMain.handle('launch', async (_, path: string) => {
   const rom = roms.get(path);
@@ -599,6 +659,7 @@ ipcMain.handle('launch', async (_, path: string) => {
   playing = true;
   watcher.pause();
   downloads.pause();
+  await clouds?.beforeGame();
   const lastPlayed = Date.now();
   try {
     const retroarch = emulators.retroArch() ?? '';
@@ -630,6 +691,7 @@ ipcMain.handle('launch', async (_, path: string) => {
     playing = false;
     watcher.resume();
     downloads.resume();
+    void clouds?.afterGame(rom, lastPlayed);
     lookNow();
     void takeFocus();
   }
@@ -696,6 +758,7 @@ app.whenReady().then(async () => {
   if (CONSOLE) followNetwork(() => send('network-changed'));
   powerMonitor.on('resume', () => {
     for (const contents of webContents.getAllWebContents()) contents.send('awake');
+    clouds?.sync();
     lookNow();
   });
   page.webContents.focus();

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
+import { regionOf, type Region } from './images.ts';
 
 interface Kind {
   /** Where its emulator looks for it. */
@@ -49,6 +50,12 @@ const KINDS: Record<string, Kind> = {
 /** The consoles that can't play without their BIOS. */
 const NEEDED = new Set(['ps2', 'segacd', 'saturn']);
 
+/** The BIOS of each region, for the consoles whose emulator has one for each. */
+const REGIONS: Record<string, Record<Region, string>> = {
+  segacd: { American: 'bios_CD_U.bin', European: 'bios_CD_E.bin', Japanese: 'bios_CD_J.bin' },
+  saturn: { American: 'mpr-17933.bin', European: 'mpr-17933.bin', Japanese: 'sega_101.bin' },
+};
+
 /** Which files in the folder of the emulators are copies. */
 const LIST = 'copies.json';
 
@@ -87,4 +94,16 @@ export async function hasBios(system: string, dir: string): Promise<boolean> {
     if (nameOf(await readFile(path), name.toLowerCase())) return true;
   }
   return false;
+}
+
+/** What a game is missing to play, like "Japanese BIOS", or null when it is missing nothing. */
+export async function missingBios(
+  system: string,
+  dir: string,
+  disc: string,
+): Promise<string | null> {
+  const files = REGIONS[system];
+  const region = files ? await regionOf(disc).catch(() => null) : null;
+  if (region) return existsSync(join(dir, files[region])) ? null : `${region} BIOS`;
+  return (await hasBios(system, dir)) ? null : 'BIOS';
 }
