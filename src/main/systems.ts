@@ -35,6 +35,10 @@ export interface System {
   discs?: boolean;
   /** Whether its emulator opens the file of a game, instead of a list with its discs. */
   opensFile?: boolean;
+  /** The core options for its original resolution and for a higher one, when there is one. */
+  resolution?: { original: string[]; high: string[] };
+  /** The folder of its saved games, when it isn't the name of its emulator. */
+  saves?: string;
   /** What its emulator calls itself, when it isn't the name of the core. */
   emulator?: string;
 }
@@ -51,8 +55,11 @@ const retroarch = (core: string, screen: 'tv' | 'own'): string[] => [
   '{rom}',
 ];
 
+/** The resolution of the consoles that Dolphin plays, and three times that. */
+const DOLPHIN = { original: ['dolphin_efb_scale = "1"'], high: ['dolphin_efb_scale = "3"'] };
+
 /** The number RetroArch gives to a DualShock, the PlayStation gamepad with sticks and rumble. */
-const DUALSHOCK = 517;
+const DUALSHOCK = 261;
 
 /** Nintendo 64 dumps come in three byte orders. This returns the console's own. */
 function bigEndian(rom: Uint8Array): Uint8Array {
@@ -72,10 +79,15 @@ const systems: System[] = [
     platform: 'Sony Playstation',
     logo: 'psx.png',
     command: [
-      ...retroarch('pcsx_rearmed', 'tv'),
+      ...retroarch('swanstation', 'tv'),
       `--device=1:${DUALSHOCK}`,
       `--device=2:${DUALSHOCK}`,
     ],
+    resolution: {
+      original: ['swanstation_GPU_ResolutionScale = "1"', 'swanstation_GPU_Renderer = "Software"'],
+      high: ['swanstation_GPU_ResolutionScale = "4"', 'swanstation_GPU_Renderer = "Auto"'],
+    },
+    saves: 'PCSX-ReARMed',
     discs: true,
   },
   {
@@ -87,6 +99,10 @@ const systems: System[] = [
     platform: 'Sony Playstation 2',
     logo: 'ps2.png',
     command: retroarch('pcsx2', 'tv'),
+    resolution: {
+      original: ['pcsx2_upscale_multiplier = "1x (Native)"'],
+      high: ['pcsx2_upscale_multiplier = "4x"'],
+    },
     discs: true,
     emulator: 'ParaLLEl PS2',
   },
@@ -99,6 +115,7 @@ const systems: System[] = [
     platform: 'Nintendo GameCube',
     logo: 'gamecube.png',
     command: retroarch('dolphin', 'tv'),
+    resolution: DOLPHIN,
     discs: true,
     emulator: 'dolphin-emu',
   },
@@ -111,6 +128,7 @@ const systems: System[] = [
     platform: 'Nintendo Wii',
     logo: 'wii.png',
     command: retroarch('dolphin', 'own'),
+    resolution: DOLPHIN,
     discs: true,
     emulator: 'dolphin-emu',
   },
@@ -123,6 +141,10 @@ const systems: System[] = [
     platform: 'Nintendo 64',
     logo: 'n64.png',
     command: retroarch('parallel_n64', 'tv'),
+    resolution: {
+      original: ['parallel-n64-screensize = "320x240"'],
+      high: ['parallel-n64-screensize = "960x720"'],
+    },
     clean: bigEndian,
   },
   {
@@ -258,6 +280,10 @@ const systems: System[] = [
     platform: 'Sega Dreamcast',
     logo: 'dreamcast.png',
     command: retroarch('flycast', 'tv'),
+    resolution: {
+      original: ['reicast_internal_resolution = "640x480"'],
+      high: ['reicast_internal_resolution = "1920x1440"'],
+    },
     discs: true,
   },
   {

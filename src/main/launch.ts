@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
@@ -14,12 +14,13 @@ const MAC = process.platform === 'darwin';
 /** Fills in the placeholders of a system's command. */
 export function resolveCommand(
   command: string[],
-  values: { rom: string; retroarch: string; settings: string; tv: string },
+  values: { rom: string; retroarch: string; settings: string; tv: string; pcsx2: string },
   core: (name: string) => string,
 ): string[] {
   const parts = command.map((part) =>
-    part.replace(/\{(retroarch|settings|tv|rom|core:([^}]+))\}/g, (_, key: string, name: string) =>
-      name ? core(name) : values[key as keyof typeof values],
+    part.replace(
+      /\{(retroarch|pcsx2|settings|tv|rom|core:([^}]+))\}/g,
+      (_, key: string, name: string) => (name ? core(name) : values[key as keyof typeof values]),
     ),
   );
   return parts.filter(Boolean);
@@ -36,6 +37,7 @@ function environment(program: string): NodeJS.ProcessEnv {
       ...process.env,
       ...(canUseNvidia() && ON_NVIDIA),
       ...(program.endsWith('.AppImage') && { APPIMAGE_EXTRACT_AND_RUN: '1' }),
+      ...(basename(program) === 'AppRun' && { QT_QPA_PLATFORM: 'xcb' }),
     };
   }
   if (basename(program) !== 'RetroArch' || !MAC || !existsSync(addOn)) return process.env;
@@ -43,12 +45,16 @@ function environment(program: string): NodeJS.ProcessEnv {
 }
 
 /** Runs an emulator and resolves when it closes. */
-export function run([program, ...args]: string[]): Promise<void> {
+export function run(
+  [program, ...args]: string[],
+  onStart?: (child: ChildProcess) => void,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(program, args, {
       env: environment(program),
       stdio: ['ignore', 'ignore', 'pipe'],
     });
+    onStart?.(child);
     let log = '';
     child.stderr.on('data', (chunk: Buffer) => (log = (log + chunk.toString()).slice(-4000)));
     child.on('error', (error: NodeJS.ErrnoException) =>

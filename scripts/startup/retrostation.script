@@ -1,2 +1,56 @@
+# The same spinner as spinner.py, until the screen of RetroStation starts.
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);
+
+COUNT = 64;
+# The pictures are made for a screen this wide.
+WIDTH = 3840;
+# How much it turns and fades each time, 50 times a second.
+TURN = COUNT / (1.05 * 50);
+FADE = 1 / 12;
+
+originals = [];
+frames = [];
+for (i = 0; i < COUNT; i++) originals[i] = Image("spinner-" + i + ".png");
+original_text = Image("text.png");
+text = original_text;
+spinner = Sprite();
+words = Sprite();
+width = 0;
+turn = 0;
+opacity = 0;
+leaving = 0;
+
+fun sized(image) {
+  return image.Scale(Math.Int(image.GetWidth() * width / WIDTH), Math.Int(image.GetHeight() * width / WIDTH));
+}
+
+# The size of the screen changes when the TV turns on.
+fun fit() {
+  width = Window.GetWidth();
+  for (i = 0; i < COUNT; i++) frames[i] = sized(originals[i]);
+  text = sized(original_text);
+  words.SetImage(text);
+}
+
+fun refresh() {
+  if (Window.GetWidth() != width) fit();
+  middle = Window.GetX() + width / 2;
+  top = Window.GetY() + Window.GetHeight() / 2 - Math.Int(width * 0.036);
+  if (leaving) opacity = Math.Max(0, opacity - FADE);
+  else opacity = Math.Min(1, opacity + FADE);
+  turn = turn + TURN;
+  if (turn >= COUNT) turn = turn - COUNT;
+  frame = frames[Math.Int(turn)];
+  spinner.SetImage(frame);
+  spinner.SetPosition(middle - frame.GetWidth() / 2, top, 1);
+  spinner.SetOpacity(opacity);
+  words.SetPosition(middle - text.GetWidth() / 2, top + Math.Int(width * 0.058), 1);
+  words.SetOpacity(opacity);
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun update(status) {
+  if (status == "retrostation-leaving") leaving = 1;
+}
+Plymouth.SetUpdateStatusFunction(update);

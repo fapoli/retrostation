@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0
+
+- The last game you played continues right where you left it.
+- The pause menu has a new Picture option. Turn the lines of an old TV on or off for each console, and play GameCube, Wii, PlayStation, PlayStation 2, Dreamcast and Nintendo 64 games in high resolution.
+- PlayStation and PlayStation 2 games have new emulators. Your memory cards work in them, but the moments saved from the pause menu don't. On a console set up with an earlier version, run the install command of the README once more to get the one of the PlayStation 2.
+- Plug in headphones, with a cable or with a USB adapter, and the sound moves to them, even in the middle of a game. Their volume is at the top of the screen and in the pause menu.
+- The pause menu shows the art of the game.
+- Games run faster and smoother, above all on GameCube and Wii.
+- The console shows something on the TV sooner when it turns on.
+- A computer with Ubuntu Server becomes a console with a single command, which is in the README. Run it again on a console to repair it.
+- General stability fixes.
+
 ## 1.2.0
 
 - Cloud saves: each player can keep their saved games in their own Google Drive, and go on in another RetroStation. It is offered to each new player.

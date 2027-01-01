@@ -27,6 +27,8 @@ interface Listener {
   /** Called when an account stops being connected by itself. */
   lost: () => void;
   gameOf: (key: string) => Promise<GameOfSave | null>;
+  /** Called after a save from the cloud is put in the folder of a player. */
+  brought: (folder: string, key: string) => Promise<void>;
 }
 
 /** The cloud saves of everyone who plays here. Only the ones of the current player sync. */
@@ -197,6 +199,7 @@ export class Clouds {
       },
       this.listener.gameOf,
       () => cloud === this.cloud && this.listener.changed(this.state()),
+      (key) => this.listener.brought(folderOf(this.data, player), key),
     );
     this.cloud = cloud;
     this.sync();

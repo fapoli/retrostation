@@ -12,6 +12,9 @@ import { unpack } from './unpack.ts';
 const exec = promisify(execFile);
 const SERVER = 'https://buildbot.libretro.com';
 const VERSION = '1.22.2';
+/** Where PCSX2 comes from, and the version that is known to work. */
+const PCSX2 = 'https://github.com/PCSX2/pcsx2/releases/download';
+const PCSX2_VERSION = 'v2.9.286';
 /** The folder of the gamepads that the Linux driver of RetroArch knows. */
 const PADS = 'udev/';
 
@@ -104,6 +107,15 @@ export class Emulators {
   corePath = (name: string): string =>
     join(this.dir, 'cores', `${name}_libretro.${PLATFORM.suffix}`);
 
+  /** The folder of the version of PCSX2 in use, and the program inside. */
+  private get pcsx2Folder(): string {
+    return join(this.dir, `pcsx2-${PCSX2_VERSION}`);
+  }
+
+  get pcsx2(): string {
+    return join(this.pcsx2Folder, 'AppRun');
+  }
+
   /** Downloads what a console's command needs and is missing. */
   async prepare(command: string[], consoleName: string): Promise<void> {
     const text = command.join(' ');
@@ -113,6 +125,9 @@ export class Emulators {
     }
     if (text.includes('{retroarch}') && process.platform === 'linux' && !existsSync(this.pads)) {
       await this.once('gamepads', () => this.getPads());
+    }
+    if (text.includes('{pcsx2}') && !existsSync(this.pcsx2)) {
+      await this.once('PCSX2', () => this.getPcsx2(consoleName));
     }
     for (const core of cores) {
       if (!existsSync(this.corePath(core)))
@@ -157,6 +172,26 @@ export class Emulators {
     await rm(`${path}.zip`);
   }
 
+  /** Downloads PCSX2, and deletes the version of before. */
+  private async getPcsx2(consoleName: string): Promise<void> {
+    await mkdir(this.dir, { recursive: true });
+    const temporary = await mkdtemp(join(this.dir, 'download-'));
+    try {
+      const image = join(temporary, 'pcsx2.AppImage');
+      const name = `pcsx2-${PCSX2_VERSION}-linux-appimage-x64-Qt.AppImage`;
+      const what = `the ${consoleName} emulator`;
+      await this.download(what, `${PCSX2}/${PCSX2_VERSION}/${name}`, image);
+      await chmod(image, 0o755);
+      await exec(image, ['--appimage-extract'], { cwd: temporary, maxBuffer: 1 << 26 });
+      for (const old of await readdir(this.dir)) {
+        if (old.startsWith('pcsx2-')) await rm(join(this.dir, old), { recursive: true });
+      }
+      await rename(join(temporary, 'squashfs-root'), this.pcsx2Folder);
+    } finally {
+      await rm(temporary, { recursive: true, force: true });
+    }
+  }
+
   private async getFiles(
     { archive, folder }: { archive: string; folder: string },
     consoleName: string,
@@ -189,6 +224,7 @@ export class Emulators {
   }
 
   private async getPads(): Promise<void> {
+    await mkdir(this.dir, { recursive: true });
     const temporary = await mkdtemp(join(this.dir, 'download-'));
     try {
       const file = join(temporary, 'pads.zip');

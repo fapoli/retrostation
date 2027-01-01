@@ -36,6 +36,3 @@ scale_y3 = "1.000000"
 shader4 = "crt-easymode-halation/crt-easymode-halation.slang"
 filter_linear4 = "true"
 scale_type4 = "viewport"
-
-parameters = "INTERLACING_TOGGLE"
-INTERLACING_TOGGLE = "0.0"

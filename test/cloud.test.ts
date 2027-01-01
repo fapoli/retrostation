@@ -189,6 +189,18 @@ test('deletes a save from the cloud, and uploads it again when it changes', asyn
   assert.equal(tv.cloud.games().length, 1);
 });
 
+test('leaves out the second memory card of the old emulator, here and in the cloud', async (t) => {
+  const { tv, other } = await two(t);
+  const card = 'PCSX-ReARMed/pcsx-card2.mcd';
+  assert.equal(keyOf(card), null);
+  await tv.save(card, 'empty');
+  await tv.save(ZELDA, 'one');
+  await tv.cloud.sync();
+  await other.cloud.sync();
+  assert.deepEqual([other.has(card), other.has(ZELDA)], [false, true]);
+  assert.equal(tv.cloud.games().length, 1);
+});
+
 test('changes no save while a game is open', async (t) => {
   const { fake, tv, other } = await two(t);
   await tv.save(ZELDA, 'one');
@@ -309,6 +321,7 @@ test('connects each player, syncs without internet later, and disconnects', asyn
     changed: (sync: Sync) => void said.push(sync),
     lost: () => void lost++,
     gameOf: async () => null,
+    brought: async () => {},
   };
   const saves = join(dir, 'saves/Snes9x');
   await mkdir(saves, { recursive: true });

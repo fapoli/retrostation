@@ -21,6 +21,14 @@ const named = (folder: string, files: Record<string, string>): Kind => ({
 });
 
 const MB = 1024 * 1024;
+
+/** The BIOS of the PlayStation by the letter of its region, which only the Japanese may not have. */
+const PLAYSTATION: Record<string, string> = {
+  A: 'scph5501.bin',
+  E: 'scph5502.bin',
+  J: 'scph5500.bin',
+};
+const VERSION = /System ROM Version \d\.\d \d\d\/\d\d\/\d\d ([AEJ])/;
 const BIGGEST = 16 * MB;
 
 /** The BIOS that are recognized, by the id of the console. */
@@ -32,8 +40,10 @@ const KINDS: Record<string, Kind> = {
   },
   psx: {
     folder: '',
-    nameOf: (file, name) =>
-      file.length === MB / 2 && file.includes('Sony Computer Entertainment') ? name : null,
+    nameOf: (file) =>
+      file.length === MB / 2 && file.includes('Sony Computer Entertainment')
+        ? PLAYSTATION[VERSION.exec(file.toString('latin1'))?.[1] ?? 'J']
+        : null,
   },
   segacd: named('', {
     '2efd74e3232ff260e371b99f84024f7f': 'bios_CD_U.bin',

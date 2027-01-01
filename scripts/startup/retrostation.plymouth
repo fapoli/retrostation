@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=RetroStation
-Description=Black until the screen of RetroStation starts
+Description=A spinner until the screen of RetroStation starts
 ModuleName=script
 
 [script]

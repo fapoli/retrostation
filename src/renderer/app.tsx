@@ -14,6 +14,7 @@ import type {
 } from '../shared.ts';
 import { Backdrop, Banner } from './components/Banner.tsx';
 import { Clock } from './components/Clock.tsx';
+import { Headphones } from './components/Headphones.tsx';
 import { COLUMNS, ConsolePage } from './components/ConsolePage.tsx';
 import {
   menuOf,
@@ -40,6 +41,7 @@ import { WifiScreen } from './components/WifiScreen.tsx';
 import { setDetails } from './details.ts';
 import { loadPhotos } from './photos.ts';
 import { useMissingGamepad, useWaking } from './gamepad.ts';
+import { useHeadphones } from './headphones.ts';
 import { tick, useInput, type Step } from './input.ts';
 import { enterGame, leaveGame } from './launch.ts';
 import {
@@ -238,7 +240,8 @@ function App() {
   const covers = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState({ open: false, index: 0 });
   /** What the focus is on above the games. */
-  const [top, setTop] = useState<'search' | 'player' | 'wifi' | null>(null);
+  const [top, setTop] = useState<'search' | 'headphones' | 'player' | 'wifi' | null>(null);
+  const { volume, open: tuning, setOpen: setTuning, tune } = useHeadphones();
   const [waiting, setWaiting] = useState<Wait>({ open: false, text: '' });
   const [download, setDownload] = useState<{ what: string; percent: number } | null>(null);
   const [updating, setUpdating] = useState(false);
@@ -867,12 +870,17 @@ function App() {
     setMenu({ open: true, index: next });
   };
 
+  if (volume === null && top === 'headphones') setTop('player');
+
   /** What the buttons do with the focus above the games. Whether they did something. */
   const stepOnTop = (now: State, action: Action): boolean => {
     if (action === 'open') {
       if (top === 'search') search(now);
       else if (top === 'wifi') openWifi();
-      else {
+      else if (top === 'headphones') {
+        play('open');
+        setTuning(true);
+      } else {
         play('open');
         openMenu();
       }
@@ -880,7 +888,12 @@ function App() {
     }
     if (action === 'up' || action.startsWith('page')) return true;
     if (!['left', 'right', 'down', 'back'].includes(action)) return false;
-    const icons = ['search', ...(network?.hasWifi ? ['wifi'] : []), 'player'];
+    const icons = [
+      'search',
+      ...(volume === null ? [] : ['headphones']),
+      ...(network?.hasWifi ? ['wifi'] : []),
+      'player',
+    ];
     const sideways = action === 'left' || action === 'right';
     const next = sideways ? icons[moveChoice(icons.indexOf(top!), action, icons.length)] : null;
     if (next === top) return true;
@@ -901,6 +914,7 @@ function App() {
     wifi.open && wifi.now.view,
     sync.open && sync.now.view,
     menu.open,
+    tuning,
     off.open,
     state?.page?.system.id,
     Boolean(state?.search),
@@ -937,17 +951,23 @@ function App() {
       if (wifi.open && wifi.now.view === 'joining') return;
       play('open');
       setMenu((now) => ({ ...now, open: false }));
+      setTuning(false);
       setSync((now) => ({ ...now, open: false }));
       setWifi((now) => ({ ...now, open: false }));
       return askWho();
     }
     if (menu.open) return void answer(menu.index, action);
+    if (tuning) return tune(action, repeated);
     if (top && !now.search && stepOnTop(now, action)) return;
     if (action === 'rescan') return void rescan();
     if (action === 'mute') {
       return setNotice({ text: toggleMute() ? 'Sound off' : 'Sound on', sticky: false });
     }
-    if (action === 'search') return search(now);
+    if (action === 'search') {
+      if (now.search || top === 'search') return;
+      tick(top ? 'move' : 'row');
+      return setTop('search');
+    }
     if (action === 'delete') return type(now, now.search?.query.slice(0, -1) ?? '');
     if (action === 'open') {
       return now.search && !now.search.onResults ? pressKey(now, now.search) : open(now);
@@ -1050,6 +1070,16 @@ function App() {
             </svg>
             <p>Search</p>
           </div>
+          <Fade id={volume === null ? null : 'headphones'} value={volume}>
+            {(now, leaving) => (
+              <Headphones
+                volume={now!}
+                focused={top === 'headphones'}
+                open={tuning}
+                leaving={leaving}
+              />
+            )}
+          </Fade>
           {network && <NetworkIcon network={network} focused={top === 'wifi'} />}
           {player && (
             <div className="account">

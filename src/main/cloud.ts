@@ -79,6 +79,8 @@ const CODED: RegExp[] = [
 const NAMED = /^([^/]+\/[^/]+?)(?:\.[A-D][12]|_\d+[KM]bit_cart)?\.([^./]+)$/;
 /** Files that change by only opening a game: the last disc used, and the clock of the Saturn. */
 const NOT_SAVES = ['ldci', 'smpc'];
+/** The second memory card of an emulator that is no longer used, shared by all the games. */
+const OLD_CARD = 'PCSX-ReARMed/pcsx-card2';
 
 /** Which save a file is part of, by its path in the folder of the saves. Null when it is no save. */
 export function keyOf(path: string): string | null {
@@ -88,7 +90,7 @@ export function keyOf(path: string): string | null {
     if (found) return `${found[1]}/${found[2]}`;
   }
   const [, name, type] = NAMED.exec(path) ?? [];
-  return !name || NOT_SAVES.includes(type) ? null : name;
+  return !name || name === OLD_CARD || NOT_SAVES.includes(type) ? null : name;
 }
 
 /** Whether a save in the cloud continues the one that was synced here, or is from somewhere else. */
@@ -115,6 +117,8 @@ export class Cloud {
   private readonly keep: (known: Record<string, Known>) => Promise<void>;
   /** Called when it starts and stops syncing, and after each save. */
   private readonly stepped: () => void;
+  /** Called after a save from the cloud is put in place here. */
+  private readonly brought: (key: string) => Promise<void>;
   /** The games of the saves that only have a code, once they were played. */
   private readonly played = new Map<string, GameOfSave>();
   /** The saves uploaded since the last check. */
@@ -133,6 +137,7 @@ export class Cloud {
     keep: (known: Record<string, Known>) => Promise<void>,
     gameOf: (key: string) => Promise<GameOfSave | null> = async () => null,
     stepped: () => void = () => {},
+    brought: (key: string) => Promise<void> = async () => {},
   ) {
     this.dir = dir;
     this.remote = remote;
@@ -140,6 +145,7 @@ export class Cloud {
     this.keep = keep;
     this.gameOf = gameOf;
     this.stepped = stepped;
+    this.brought = brought;
   }
 
   get syncing(): boolean {
@@ -300,7 +306,9 @@ export class Cloud {
     const isRight = files.every(([path]) => idOf(keyOf(path) ?? '') === remote.id);
     if (!isRight || files.length === 0) throw new Error(`The save of ${remote.title} is damaged.`);
     if (this.paused) return;
-    this.writing = this.unpack(files, new Date(remote.at), local?.files ?? []);
+    this.writing = this.unpack(files, new Date(remote.at), local?.files ?? []).then(() =>
+      this.brought(keyOf(files[0][0])!),
+    );
     await this.writing;
     this.remember(remote);
   }
@@ -326,7 +334,8 @@ export class Cloud {
 
   private async remotes(): Promise<Map<string, RemoteSave>> {
     const list = await this.remote.list();
-    return new Map(list.reverse().map((save) => [save.id, save]));
+    const saves = list.reverse().filter(({ id }) => id !== idOf(OLD_CARD));
+    return new Map(saves.map((save) => [save.id, save]));
   }
 
   private async pack({ files }: Local): Promise<Uint8Array> {

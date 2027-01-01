@@ -126,8 +126,19 @@ def draw(image, w, h, above):
     x.XPutImage(display, window, gc, image[0], 0, 0, middle - w // 2, above, w, h)
 
 
-start = time.monotonic()
+def faded(turn, strength):
+    draw(picture(frames[turn], size, size, strength), size, size, top)
+    draw(picture(text, text_width, text_height, strength), text_width, text_height, words)
+    x.XSync(display, 1)
+    time.sleep(1 / 60)
+
+
 turn = 0
+for i in range(1, FADE):
+    x.XRaiseWindow(display, window)
+    turn = (turn + 1) % count
+    faded(turn, i / FADE)
+start = time.monotonic() - turn * 1.05 / count
 while time.monotonic() - start < LONGEST and not os.path.exists(DONE):
     turn = int((time.monotonic() - start) * count / 1.05) % count
     x.XRaiseWindow(display, window)
@@ -138,7 +149,4 @@ while time.monotonic() - start < LONGEST and not os.path.exists(DONE):
 
 for i in range(FADE - 1, -1, -1):
     turn = (turn + 1) % count
-    draw(picture(frames[turn], size, size, i / FADE), size, size, top)
-    draw(picture(text, text_width, text_height, i / FADE), text_width, text_height, words)
-    x.XSync(display, 1)
-    time.sleep(1 / 60)
+    faded(turn, i / FADE)

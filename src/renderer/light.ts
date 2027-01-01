@@ -51,10 +51,12 @@ function rgbOf(color: string): number[] {
 
 let brush: { canvas: OffscreenCanvas; gl: WebGLRenderingContext; program: WebGLProgram } | null;
 
-function brushOf(): NonNullable<typeof brush> {
+/** What paints the light. Null when the graphics of the computer can't. */
+function brushOf(): typeof brush {
   if (brush && !brush.gl.isContextLost()) return brush;
   const canvas = new OffscreenCanvas(1, 1);
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false })!;
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
+  if (!gl) return null;
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, VERTEX],
@@ -75,12 +77,16 @@ function brushOf(): NonNullable<typeof brush> {
   return brush;
 }
 
-/** Paints the light on a canvas, one dot for each one of the screen. */
+/**
+ * Paints the light on a canvas, one dot for each one of the screen. Without it, the ground is seen.
+ */
 export function paintLight(on: HTMLCanvasElement, tint: string): void {
   const width = Math.round(on.clientWidth * devicePixelRatio);
   const height = Math.round(on.clientHeight * devicePixelRatio);
   if (width === 0 || height === 0) return;
-  const { canvas, gl, program } = brushOf();
+  const light = brushOf();
+  if (!light) return;
+  const { canvas, gl, program } = light;
   const color = tint || RETROSTATION;
   const colors = {
     ground: getComputedStyle(document.documentElement).getPropertyValue('--ground'),

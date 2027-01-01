@@ -9,9 +9,12 @@ const COMING = 5000;
 
 /** Waits for the gamepad to connect since a moment, when there is one that was used before. */
 export async function gamepadBack(since: number): Promise<void> {
-  while (Date.now() - since < COMING) {
-    const { connected, known } = await window.retrostation.gamepad();
-    if (connected !== false || !known) return;
+  const late = new Promise<null>((resolve) => {
+    setTimeout(() => resolve(null), since + COMING - Date.now());
+  });
+  for (;;) {
+    const state = await Promise.race([window.retrostation.gamepad(), late]);
+    if (!state || state.connected !== false || !state.known) return;
     await new Promise((resolve) => setTimeout(resolve, EVERY));
   }
 }

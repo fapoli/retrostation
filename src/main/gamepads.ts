@@ -20,6 +20,19 @@ const LISTEN_FIRST = 15_000;
 const EVERY = 600;
 /** The longest wait to be told whether a gamepad answers, in milliseconds. */
 const PATIENCE = 1500;
+/** The signal of the system for a connection that ended because the two sides have different keys. */
+const REJECTED = [
+  "type='signal'",
+  "sender='org.bluez'",
+  "interface='org.bluez.Device1'",
+  "member='Disconnected'",
+  "arg0='org.bluez.Reason.Authentication'",
+].join();
+/** How many times in a row a key has to be rejected, and how close together, in milliseconds. */
+const REJECTIONS = 3;
+const TOGETHER = 3000;
+/** The longest that pairing takes, in milliseconds. */
+const PAIRING = 20_000;
 /** How many times to try to connect a gamepad that was just paired. */
 const CONNECT = 4;
 
@@ -29,6 +42,10 @@ const bluetoothctl = async (...args: string[]): Promise<string> =>
 /** The addresses in the list of devices that bluetoothctl prints. */
 export const addressesIn = (output: string): string[] =>
   [...output.matchAll(/^Device ((?:[0-9A-F]{2}:){5}[0-9A-F]{2})/gm)].map(([, address]) => address);
+
+/** The address of the device that a line of dbus-monitor is about. */
+export const addressOf = (line: string): string | undefined =>
+  /\bpath=\S*\/dev_((?:[0-9A-F]{2}_){5}[0-9A-F]{2});/.exec(line)?.[1].replaceAll('_', ':');
 
 /** What is known about a device, or nothing when it is no longer there. */
 const infoOf = (address: string): Promise<string> => bluetoothctl('info', address).catch(() => '');
@@ -50,6 +67,37 @@ export const isPairing = (info: string): boolean =>
   field(info, 'Connected') !== 'yes' &&
   field(info, 'RSSI') !== undefined &&
   isAsking(info);
+
+/**
+ * Opens bluetoothctl to write commands to it. Only this way does it confirm what a device asks to
+ * be paired.
+ */
+function openBluetoothctl(stdout: 'pipe' | 'ignore'): ChildProcess {
+  const session = spawn('bluetoothctl', ['--agent', 'NoInputNoOutput'], {
+    stdio: ['pipe', stdout, 'ignore'],
+  });
+  session.on('error', () => {});
+  session.stdin!.on('error', () => {});
+  return session;
+}
+
+/** Pairs a device that was found. Returns whether it could. */
+export function pairWith(address: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const session = openBluetoothctl('pipe');
+    const late = setTimeout(() => session.kill(), PAIRING);
+    let said = '';
+    session.stdout!.on('data', (more: Buffer) => {
+      said += more.toString();
+      if (/Pairing successful|Failed to pair|not available/.test(said)) session.kill();
+    });
+    session.on('close', () => {
+      clearTimeout(late);
+      resolve(said.includes('Pairing successful'));
+    });
+    session.stdin!.write(`pair ${address}\n`);
+  });
+}
 
 /** Pairs the Bluetooth gamepads in pairing mode, on a computer that only runs RetroStation. */
 export class Gamepads {
@@ -74,6 +122,8 @@ export class Gamepads {
   /** Whether one was paired before, or null until it is looked up. */
   private known: boolean | null = null;
   private pairing: string | null = null;
+  /** When each gamepad rejected its key, by its address. */
+  private rejections = new Map<string, number[]>();
 
   /** Called when the home button of a gamepad is pressed for a moment. */
   onHome: () => void = () => {};
@@ -121,6 +171,32 @@ export class Gamepads {
     });
   }
 
+  /** Forgets the gamepads that were paired with another computer since, to pair them again. */
+  watchKeys(): void {
+    const monitor = spawn('dbus-monitor', ['--system', REJECTED], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    createInterface(monitor.stdout).on('line', (line) => {
+      const address = addressOf(line);
+      if (address) void this.reject(address).catch((error: Error) => console.error(error.message));
+    });
+    monitor.on('error', () => {});
+    monitor.on('close', () => setTimeout(() => this.watchKeys(), 5000).unref());
+  }
+
+  private async reject(address: string): Promise<void> {
+    const now = Date.now();
+    const recent = (this.rejections.get(address) ?? []).filter((at) => now - at < TOGETHER);
+    this.rejections.set(address, [...recent, now]);
+    if (recent.length + 1 < REJECTIONS) return;
+    this.rejections.delete(address);
+    const info = await infoOf(address);
+    if (!isGamepad(info) || field(info, 'Paired') !== 'yes') return;
+    await bluetoothctl('remove', address);
+    this.known = null;
+    if (this.listenUntil !== null) this.listenUntil = Date.now();
+  }
+
   /**
    * Asks whether some gamepad answers. The script has to be asked without gamepads too, to know when
    * they leave.
@@ -147,9 +223,9 @@ export class Gamepads {
     const connected = await this.any();
     if (connected && !this.wasConnected) this.silent = false;
     this.wasConnected = connected;
-    this.known ??= await this.remembers().catch(() => false);
+    if (!connected) this.known ??= await this.remembers().catch(() => false);
     const { silent, known, pairing } = this;
-    return { connected, silent, known, pairing };
+    return { connected, silent, known: known ?? false, pairing };
   }
 
   private async remembers(): Promise<boolean> {
@@ -215,14 +291,10 @@ export class Gamepads {
   }
 
   private startScan(): ChildProcess {
-    const scan = spawn('bluetoothctl', ['--agent', 'NoInputNoOutput'], {
-      stdio: ['pipe', 'ignore', 'ignore'],
-    });
-    scan.on('error', () => {});
+    const scan = openBluetoothctl('ignore');
     scan.on('close', () => {
       if (this.scan === scan) this.scan = null;
     });
-    scan.stdin!.on('error', () => {});
     scan.stdin!.write('scan on\n');
     setTimeout(() => {
       if (this.scan !== scan || this.pairing || !this.known) return;
@@ -262,7 +334,7 @@ export class Gamepads {
     }
     this.scan?.kill();
     try {
-      await bluetoothctl('--agent', 'NoInputNoOutput', '--timeout', '20', 'pair', address);
+      if (!(await pairWith(address))) console.error(`${address} couldn't be paired`);
       await bluetoothctl('trust', address);
     } catch (error) {
       console.error((error as Error).message);

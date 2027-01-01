@@ -22,7 +22,7 @@ step 'Installing what RetroStation needs'
 sudo apt-get update -q
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends \
   xserver-xorg-core xserver-xorg-input-libinput xinit x11-xserver-utils openbox picom \
-  libgl1 libgl1-mesa-dri libegl1 mesa-vulkan-drivers \
+  libgl1 libopengl0 libgl1-mesa-dri libegl1 mesa-vulkan-drivers \
   pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils \
   libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libxtst6 libsecret-1-0 libjack-jackd2-0 \
   python3 python3-dbus plymouth plymouth-label bluez rfkill pciutils curl git ca-certificates xz-utils ubuntu-drivers-common dbus-user-session
@@ -195,6 +195,7 @@ fi
 # Ubuntu empties these folders when it starts, and by then the screen is already using them.
 printf 'd /tmp/.%s-unix 1777 root root 10d\n' X11 ICE XIM font | sudo tee /etc/tmpfiles.d/x11.conf >/dev/null
 sudo install -D -m 755 scripts/startup/screen.sh /usr/local/lib/retrostation/screen.sh
+sudo install -m 755 scripts/startup/tv-gone.sh /usr/local/lib/retrostation/tv-gone.sh
 sudo tee /etc/systemd/system/retrostation-screen.service >/dev/null <<END
 [Unit]
 Description=The screen of RetroStation
@@ -204,12 +205,14 @@ Conflicts=getty@tty1.service shutdown.target
 Before=shutdown.target
 
 [Service]
+ExecStartPre=-/bin/sh -c 'plymouth update --status=retrostation-leaving && sleep 0.3'
 ExecStartPre=-/usr/bin/plymouth deactivate
 ExecStart=/usr/local/lib/retrostation/screen.sh
 Environment=DISPLAY=:0
 ExecStartPost=/bin/bash -c 'for i in {1..200}; do xhost +si:localuser:$USER && exit; sleep 0.05; done; exit 1'
 # Without this, the TV shows a white screen for a moment.
 ExecStop=-/usr/sbin/runuser -u $USER -- /bin/bash "$PROJECT/scripts/console-screen.sh" --off
+ExecStop=-/usr/local/lib/retrostation/tv-gone.sh
 Restart=always
 RestartSec=1
 
@@ -254,6 +257,28 @@ RestartSec=2
 WantedBy=multi-user.target
 END
 chmod +x "$PROJECT/scripts/console-session.sh"
+sudo install -D -m 755 scripts/startup/full-speed.sh /usr/local/lib/retrostation/full-speed.sh
+sudo tee /etc/systemd/system/retrostation-fast.service >/dev/null <<'END'
+[Unit]
+Description=The full speed of the processor during a game
+BindsTo=retrostation.service
+After=retrostation.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/retrostation/full-speed.sh on
+ExecStop=/usr/local/lib/retrostation/full-speed.sh off
+END
+sudo tee /etc/polkit-1/rules.d/52-retrostation-speed.rules >/dev/null <<END
+polkit.addRule(function (action, subject) {
+  if (action.id === 'org.freedesktop.systemd1.manage-units' && subject.user === '$USER' &&
+      /^(start|stop)\$/.test(action.lookup('verb')) &&
+      action.lookup('unit') === 'retrostation-fast.service')
+    return polkit.Result.YES;
+});
+END
+sudo chmod 644 /etc/polkit-1/rules.d/52-retrostation-speed.rules
 # Automatic updates restart the services they affect, which would close a game.
 sudo install -d /etc/needrestart/conf.d
 echo '$nrconf{override_rc}{qr(^retrostation)} = 0;' | sudo tee /etc/needrestart/conf.d/retrostation.conf >/dev/null
@@ -270,6 +295,7 @@ step 'Setting up the startup screen'
 theme=/usr/share/plymouth/themes/retrostation
 sudo install -d "$theme" /etc/plymouth /etc/systemd/system/plymouth-quit.service.d
 sudo install -m 644 scripts/startup/retrostation.{plymouth,script} "$theme"
+sudo python3 scripts/startup/pictures.py "$theme"
 printf '[Daemon]\nTheme=retrostation\nThemeDir=/usr/share/plymouth/themes\nShowDelay=0\n' |
   sudo tee /etc/plymouth/plymouthd.conf >/dev/null
 sudo tee /etc/systemd/system/plymouth-quit.service.d/retrostation.conf >/dev/null <<END
@@ -295,6 +321,6 @@ if command -v update-grub >/dev/null; then
 fi
 
 step 'Done'
-echo 'Restart the computer with "sudo reboot" and it will open RetroStation.'
+[ -n "${INSTALLING:-}" ] || echo 'Restart the computer with "sudo reboot" and it will open RetroStation.'
 echo 'For a terminal, press Ctrl+Alt+F2. To go back to a normal start:'
 echo '  sudo systemctl disable --now retrostation retrostation-start retrostation-screen'

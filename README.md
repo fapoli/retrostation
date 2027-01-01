@@ -52,17 +52,19 @@ Each player can keep their saved games in their own Google Drive. RetroStation o
 
 ## Turn a computer into a console
 
-With Ubuntu Server 26.04, a computer can start straight into RetroStation. Copy this folder to it and run, as your own user:
+Install [Ubuntu Server](https://ubuntu.com/download/server) 26.04 on it, log in and run:
 
 ```sh
-bash scripts/setup-console.sh
-sudo reboot
+curl -fsSL https://raw.githubusercontent.com/fapoli/retrostation/main/install.sh | bash
 ```
+
+It asks for your password, installs everything and restarts straight into RetroStation, which is in the `retrostation` folder of your user. Run it again to repair a console or to set up what a new version needs: the games and the saves stay.
 
 - **Adding games:** RetroStation shows up in the network, in Finder and in Windows, with two folders: Games and BIOS. Until there are games, the console explains it on the screen and doesn't go to sleep. It has no password, so anyone at home can add or delete files.
 - **Gamepads:** when none is on, RetroStation asks for one. One that stayed on comes back by itself after a restart. Hold its pair button until its light blinks fast, or plug in a cable. One that was used with something else comes back the same way. A game pauses if its gamepad turns off. For a second one, turn the first off, pair the other, and turn the first on again.
 - **Wi-Fi:** the first time, RetroStation asks for it, unless there is a cable. It can be left for later. To change it later, use the icon next to the time.
-- **Sleep:** the picture dims after a minute without touching anything and the computer sleeps after 5, but never during a game. The Xbox button or the power button wakes it.
+- **Headphones:** plug them in, with a cable or with a USB adapter, and the sound moves to them. Their volume is in the icon at the top of the screen, also in the pause menu. Unplug them and the sound goes back to the TV. Bluetooth ones don't work yet.
+- **Sleep:** the picture dims after a minute without touching anything and the computer sleeps after 5, but never while you play. The Xbox button or the power button wakes it.
 - **Updates:** the menu under your picture shows Update available when there is a new version of RetroStation, or updates of Ubuntu that need a restart, like the graphics driver. RetroStation only updates itself if its folder comes from `git clone`. Other security updates of Ubuntu install by themselves.
 - **No picture at 4K on a Samsung TV:** turn on Input Signal Plus for that input, in Connection, External Device Manager.
 
@@ -74,7 +76,7 @@ sudo reboot
 | Skip ahead or back | Page Up / Page Down | L1 / R1                      |
 | Open               | Enter               | A                            |
 | Go back            | Esc                 | B                            |
-| Search             | Tab or /            | Y                            |
+| Go to search       | Tab or /            | Y                            |
 | Change player      | P                   | Xbox or PS button, or Select |
 | Look for new games | R                   |                              |
 | Sound on or off    | M                   |                              |
@@ -92,7 +94,7 @@ While playing:
 | Load it         | F4             |                   |
 | RetroArch menu  | F1             |                   |
 
-From the pause menu you can save or load a snapshot, change the disc, restart or leave. Saving says in the corner when it is done. When RetroStation is not on a console of its own, it opens with Select + Y.
+From the pause menu you can save or load a snapshot, change the disc, restart or leave. Picture turns the lines of an old TV on or off for all the games of that console, and draws GameCube, Wii, PlayStation, PlayStation 2, Dreamcast and Nintendo 64 games at three or four times their resolution. Saving says in the corner when it is done. The last game you left opens where you left it, until you open another one. When RetroStation is not on a console of its own, it opens with Select + Y.
 
 Games start from the beginning, like on the console, and keep what you save inside them. A snapshot is the exact moment you are in, and each game keeps the last one you saved.
 
@@ -105,7 +107,7 @@ The Nintendo DS and 3DS show both screens at once. The right stick moves the poi
 The first start creates `data/config.json`:
 
 - `romsDirs`: more folders with games, besides `roms`.
-- `tvEffect`: `false` turns off the scanlines and the glow of an old TV. Handhelds never have them.
+- `tvEffect`: `false` starts without the lines and the glow of an old TV, on the consoles where it was not chosen in the pause menu. Handhelds never have them.
 - `dimAfter` and `sleepAfter`: the minutes before a console dims the picture and goes to sleep. With `0` it never does.
 - `commands`: replaces the command that opens a console's games. `{retroarch}`, `{settings}`, `{tv}`, `{core:NAME}` and `{rom}` are filled in.
 
@@ -115,7 +117,7 @@ The first start creates `data/config.json`:
 
 ## How it works
 
-- `src/main` finds and identifies the games, downloads their art and the emulators, and opens them in RetroArch.
+- `src/main` finds and identifies the games, downloads their art and the emulators, and opens them in RetroArch, or in PCSX2 for the PlayStation 2 on a console.
 - `src/renderer` is the interface, in React.
 - `resources` has the No-Intro names that ROMs are identified with, and the RetroArch settings of each system.
 - `scripts/startup` is what a console shows while it starts, and what it does when it sleeps.

@@ -18,7 +18,7 @@ if [ "${1:-}" != --updated ]; then (
   done
   openbox &
   # Lets the game be seen behind the menu and the messages.
-  picom -b --backend glx --vsync
+  picom -b --backend glx --vsync --xrender-sync-fence
   bash scripts/console-screen.sh --sound
   exec bash scripts/console-screen.sh --follow
 ) & fi

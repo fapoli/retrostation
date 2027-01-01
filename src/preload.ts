@@ -21,6 +21,8 @@ const api: Api = {
   finishUpdate: () => ipcRenderer.invoke('finish-update'),
   onUpdate: (listener) => ipcRenderer.on('update', () => listener()),
   network: () => ipcRenderer.invoke('network'),
+  headphones: () => ipcRenderer.invoke('headphones'),
+  setHeadphones: (volume) => ipcRenderer.send('set-headphones', volume),
   wifis: () => ipcRenderer.invoke('wifis'),
   joinWifi: (name, password) => ipcRenderer.invoke('join-wifi', name, password),
   forgetWifi: (name) => ipcRenderer.invoke('forget-wifi', name),
@@ -48,6 +50,7 @@ const api: Api = {
   onProgress: (listener) =>
     ipcRenderer.on('progress', (_, what, percent) => listener(what, percent)),
   onNetwork: (listener) => ipcRenderer.on('network-changed', () => listener()),
+  onHeadphones: (listener) => ipcRenderer.on('headphones-changed', (_, volume) => listener(volume)),
   onUpdating: (listener) => ipcRenderer.on('updating', (_, updating) => listener(updating)),
   onNotice: (listener) => ipcRenderer.on('notice', (_, text, sticky) => listener(text, sticky)),
 };

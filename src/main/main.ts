@@ -1,7 +1,15 @@
-import { app, BaseWindow, ipcMain, powerMonitor, webContents, WebContentsView } from 'electron';
+import {
+  app,
+  BaseWindow,
+  ipcMain,
+  powerMonitor,
+  webContents,
+  WebContentsView,
+  type WebContents,
+} from 'electron';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
@@ -33,13 +41,20 @@ import { BIOS, DATA, RESOURCES, ROMS, ROOT } from './folders.ts';
 import type { Entry } from './launchbox.ts';
 import { Gamepads } from './gamepads.ts';
 import { codeOf } from './images.ts';
+import { titleOf } from './identify.ts';
 import { resolveCommand, run } from './launch.ts';
+import { Headphones } from './headphones.ts';
 import { followNetwork, forgetWifi, joinWifi, network, wifis } from './network.ts';
 import { placePage } from './notch.ts';
-import { freePorts, PauseMenu, type PlayedGame, type Ports } from './pause.ts';
-import { addOptions } from './options.ts';
+import { PauseMenu, type PlayedGame } from './pause.ts';
+import { canRun, COMMAND, NAME, Pcsx2, setUp } from './pcsx2.ts';
+import { freePorts, type Ports } from './retroarch.ts';
+import type { Opening } from './opening.ts';
+import { applyOptions, setOptions } from './options.ts';
+import { Pictures } from './picture.ts';
 import { FIRST, folderOf, Players, savesOf } from './players.ts';
 import { systemsOf } from './save-folders.ts';
+import { forgetMoments, leftAt, putBack, type States } from './states.ts';
 import { scan, tellRegions } from './scan.ts';
 import { Store, type Rom } from './store.ts';
 import { SYSTEMS } from './systems.ts';
@@ -57,6 +72,8 @@ const ICON = join(__dirname, 'assets/icon.png');
 const DISCS = join(DATA, 'discs');
 /** Where the emulators look for the BIOS and the other files they need. */
 const SYSTEM_FILES = join(DATA, 'bios');
+/** Where PCSX2 keeps its own files. It adds its name to the folder that it is given. */
+const PCSX2 = join(DATA, 'PCSX2');
 const CONFIG = join(DATA, 'config.json');
 const PLATFORMS = SYSTEMS.map((s) => s.platform);
 
@@ -67,6 +84,7 @@ const LOST = 2;
 let window: BaseWindow;
 let page: WebContentsView;
 let store: Store;
+let pictures: Pictures;
 let art: Art;
 let players: Players;
 let ports: Ports;
@@ -84,6 +102,7 @@ let systemUpdating = false;
 // Lets the .asar files of an old Electron be deleted like any other file.
 process.noAsar = true;
 const updates = new Updates(ROOT);
+const headphones = new Headphones(ROOT, DATA);
 /** The cloud saves. Null when this copy of RetroStation has no app in Google. */
 const clouds =
   GOOGLE_APP.id && !DEMO
@@ -91,6 +110,11 @@ const clouds =
         changed: (sync) => send('sync-changed', sync),
         lost: () => send('notice', 'Google Drive was disconnected.', false),
         gameOf: gameOfSave,
+        brought: async (folder, key) => {
+          for (const system of systemsOf(key)) {
+            await forgetMoments({ dir: join(folder, 'states'), core: emulatorOf(system) });
+          }
+        },
       })
     : null;
 /** The commit of the newest version of RetroStation, when it is not the one in use. */
@@ -123,7 +147,6 @@ async function gameWithCode(code: string): Promise<Rom | null> {
 /** The game of a save, by its emulator and the name of the file or the code that it has. */
 async function gameOfSave(key: string): Promise<GameOfSave | null> {
   const name = key.slice(key.lastIndexOf('/') + 1);
-  if (name === 'pcsx-card2') return { title: 'Second memory card', system: 'psx' };
   const systems = systemsOf(key);
   const named = [...roms.values()].find(
     ({ path, system }) => systems.includes(system) && gameOf(path) === name,
@@ -180,6 +203,9 @@ async function describeCores(dir: string): Promise<string[]> {
   ];
 }
 
+/** The settings with the folder of the saved games of a console, when it has its own. */
+const saveFolderOf = (system: string): string => join(DATA, `saves-${system}.cfg`);
+
 /**
  * Prepares the RetroArch settings, returned as the list of files that --appendconfig takes.
  * Some differ because each system numbers the gamepad's buttons its own way. The core options
@@ -187,7 +213,7 @@ async function describeCores(dir: string): Promise<string[]> {
  */
 async function prepareSettings(dir: string): Promise<string> {
   const options = join(dir, 'core-options.cfg');
-  await addOptions(join(RESOURCES, 'core-options.cfg'), options);
+  await applyOptions(join(RESOURCES, 'core-options.cfg'), options);
   const local = join(dir, 'retroarch.cfg');
   const saves = join(saved, 'saves');
   const states = join(saved, 'states');
@@ -213,6 +239,15 @@ async function prepareSettings(dir: string): Promise<string> {
     ...history.map((name) => `content_${name}_path = "${join(own, `${name}.lpl`)}"`),
   ];
   await writeFile(local, `${lines.join('\n')}\n`);
+  for (const { id, saves: folder } of SYSTEMS) {
+    if (!folder) continue;
+    const place = [
+      `savefile_directory = "${join(saves, folder)}"`,
+      'sort_savefiles_enable = "false"',
+    ];
+    await mkdir(join(saves, folder), { recursive: true });
+    await writeFile(saveFolderOf(id), `${place.join('\n')}\n`);
+  }
   const names = ['retroarch.cfg', `${process.platform}.cfg`];
   if (process.platform === 'linux' && !CONSOLE) names.push('select.cfg');
   return [...names.map((name) => join(RESOURCES, name)), local].join('|');
@@ -221,8 +256,23 @@ async function prepareSettings(dir: string): Promise<string> {
 /** The settings for the games of a console, with the ones only for its emulator on this system. */
 function settingsFor(system: string): string {
   const own = join(RESOURCES, `${process.platform}-${coreOf(commandFor(system))}.cfg`);
-  return existsSync(own) ? `${settings}|${own}` : settings;
+  const files = [settings];
+  if (existsSync(own)) files.push(own);
+  if (SYSTEMS.find(({ id }) => id === system)?.saves) files.push(saveFolderOf(system));
+  if (hasLines(system) && !pictures.of(system).lines) files.push(join(RESOURCES, 'no-lines.cfg'));
+  return files.join('|');
 }
+
+/** Tells the emulator of a console at which resolution to draw. */
+async function setResolution(id: string): Promise<void> {
+  const resolution = SYSTEMS.find((system) => system.id === id)?.resolution;
+  if (!resolution) return;
+  const options = pictures.of(id).high ? resolution.high : resolution.original;
+  await setOptions(options, join(DATA, 'core-options.cfg'));
+}
+
+/** Whether a console was played on a TV, so its games can have the lines of an old one. */
+const hasLines = (system: string): boolean => commandFor(system).includes('{tv}');
 
 /** Whether a list has something that was not in it when it was last saved. */
 function hasNew(setting: string, list: string[]): boolean {
@@ -266,7 +316,11 @@ function toDetails(entry: Entry): Details {
   };
 }
 
-const entryFor = (rom: Rom): Entry | null => catalogues.get(rom.system)?.find(rom.title) ?? null;
+/** What the database says about a game, by its title or by the name of its file. */
+function entryFor(rom: Rom): Entry | null {
+  const catalogue = catalogues.get(rom.system);
+  return catalogue?.find(rom.title) ?? catalogue?.find(titleOf(rom.path)) ?? null;
+}
 
 /** Whether some picture of a game is still to be downloaded. */
 const isMissingArt = (entry: Entry): boolean =>
@@ -348,6 +402,7 @@ ipcMain.on('want-art', (_, paths: string[]) => downloads.setUrgent(paths));
 
 ipcMain.handle('scan', async (): Promise<Library> => {
   config = loadConfig(CONFIG);
+  pictures = new Pictures(store, config.tvEffect);
   const dirs = [ROMS, ...config.romsDirs];
   if (!DEMO) await watcher.follow(dirs);
   const list = DEMO ? demoGames() : await scan(dirs, store);
@@ -391,7 +446,13 @@ async function takeFocus(): Promise<void> {
 }
 
 const commandFor = (id: string): string[] =>
-  config.commands[id] ?? SYSTEMS.find((system) => system.id === id)!.command;
+  config.commands[id] ??
+  (id === 'ps2' && CONSOLE && canRun()
+    ? COMMAND
+    : SYSTEMS.find((system) => system.id === id)!.command);
+
+/** Whether the games of a console open in PCSX2, and not in RetroArch. */
+const usesPcsx2 = (id: string): boolean => commandFor(id) === COMMAND;
 
 const prepare = (id: string): Promise<void> =>
   emulators.prepare(commandFor(id), SYSTEMS.find((system) => system.id === id)!.name);
@@ -407,16 +468,39 @@ async function openDiscs(discs: string[]): Promise<string> {
   }
 }
 
+/** Where the moments of a game are saved. */
+function statesOf(rom: Rom, file: string): States {
+  const name = basename(file, extname(file));
+  return { dir: join(saved, 'states'), core: emulatorOf(rom.system), name };
+}
+
+/** The name of the emulator of a console in the folder of the moments. */
+const emulatorOf = (system: string): string =>
+  usesPcsx2(system)
+    ? NAME
+    : (SYSTEMS.find(({ id }) => id === system)?.emulator ?? coreOf(commandFor(system)) ?? '');
+
 /** What the pause menu needs to know about the game that is opening. */
-function playedGame(rom: Rom, file: string): PlayedGame {
+function playedGame(
+  rom: Rom,
+  file: string,
+  on: Pick<PlayedGame, 'remote' | 'onAgain' | 'onLeft' | 'onRunning'>,
+): PlayedGame {
   const entry = entryFor(rom);
   const system = SYSTEMS.find(({ id }) => id === rom.system);
-  const core = system?.emulator ?? coreOf(commandFor(rom.system)) ?? '';
+  const picture = pictures.of(rom.system);
   return {
     title: rom.title,
     logo: entry && art.url(entry.logo, 'logo'),
+    ...(entry ? artOf(entry) : { art: null }),
     discs: rom.discs?.length ?? 1,
-    states: { dir: join(saved, 'states'), core, name: basename(file, extname(file)) },
+    picture: {
+      lines: hasLines(rom.system) ? picture.lines : null,
+      high: system?.resolution ? picture.high : null,
+    },
+    onLines: (lines) => pictures.change(rom.system, { lines }),
+    ...on,
+    states: statesOf(rom, file),
   };
 }
 
@@ -425,6 +509,13 @@ function showProgress(what: string, done: number): void {
   if (now === percent) return;
   percent = now;
   send('progress', what, now);
+}
+
+/** Makes the processor run at full speed for a game, or save energy again. */
+function setFullSpeed(on: boolean): void {
+  if (!CONSOLE) return;
+  const command = ['--no-ask-password', on ? 'start' : 'stop', 'retrostation-fast.service'];
+  promisify(execFile)('systemctl', command).catch(console.error);
 }
 
 /** Whether Ubuntu is updating itself. */
@@ -580,6 +671,22 @@ ipcMain.handle('power', async (_, action: PowerAction): Promise<string | null> =
   }
 });
 
+/** Tells every screen how loud the headphones are, or that there are none. */
+function tellHeadphones(volume: number | null, except?: WebContents): void {
+  for (const contents of webContents.getAllWebContents()) {
+    if (contents !== except) contents.send('headphones-changed', volume);
+  }
+}
+
+ipcMain.handle('headphones', () => {
+  if (DEMO) return 50;
+  return CONSOLE ? headphones.volume().catch(() => null) : null;
+});
+ipcMain.on('set-headphones', ({ sender }, volume: number) => {
+  tellHeadphones(volume, sender);
+  if (CONSOLE) headphones.change(volume).catch(console.error);
+});
+
 ipcMain.handle('network', () => (CONSOLE ? network().catch(() => null) : null));
 
 ipcMain.handle('wifis', () => (CONSOLE ? wifis() : []));
@@ -650,6 +757,19 @@ ipcMain.handle('synced-players', () => (demoSync ?? clouds)?.players() ?? []);
 ipcMain.handle('sync-game', (_, id: string) => (demoSync ?? clouds)?.syncGame(id) ?? null);
 ipcMain.handle('delete-cloud-save', (_, id: string) => (demoSync ?? clouds)?.delete(id) ?? null);
 
+/** The setting with the disc that the last game was left in, as PCSX2 opens only one. */
+const DISC_LEFT = 'disc left in';
+
+function discLeftIn(path: string, discs: number): number {
+  const left = JSON.parse(store.setting(DISC_LEFT) ?? '{}') as { path?: string; disc?: number };
+  return left.path === path && left.disc !== undefined && left.disc < discs ? left.disc : 0;
+}
+
+/** The folder of the memory cards of the PlayStation 2. */
+const CARDS = 'ParaLLEl PS2';
+/** How long a game has to read the moment it opens at, in milliseconds. */
+const READING = 3000;
+
 ipcMain.handle('launch', async (_, path: string) => {
   const rom = roms.get(path);
   if (!rom || playing) {
@@ -659,23 +779,74 @@ ipcMain.handle('launch', async (_, path: string) => {
   playing = true;
   watcher.pause();
   downloads.pause();
+  setFullSpeed(true);
   await clouds?.beforeGame();
   const lastPlayed = Date.now();
   try {
     const retroarch = emulators.retroArch() ?? '';
-    const tv = config.tvEffect ? `--set-shader=${join(RESOURCES, 'shaders/tv.slangp')}` : '';
+    const tv = `--set-shader=${join(RESOURCES, 'shaders/tv.slangp')}`;
     const file = rom.discs ? await openDiscs(rom.discs) : path;
-    const values = { rom: file, retroarch, settings: settingsFor(rom.system), tv };
     await emulators.knowPads();
-    const unfollow = pauseMenu.follow(playedGame(rom, file));
-    const unwatch = CONSOLE ? watchGamepad() : () => {};
-    const command = resolveCommand(commandFor(rom.system), values, emulators.corePath);
-    const error = await run(command).then(
-      () => null,
-      (reason: Error) => reason,
-    );
-    unwatch();
-    const opening = unfollow();
+    let opening: Opening;
+    let error: Error | null;
+    const states = statesOf(rom, file);
+    await putBack(states).catch(console.error);
+    let moment = leftAt(states);
+    await forgetMoments({ dir: states.dir }, moment);
+    const pcsx2 = usesPcsx2(rom.system) ? new Pcsx2(PCSX2) : undefined;
+    const discs = rom.discs ? (await readFile(file, 'utf8')).split('\n').filter(Boolean) : [file];
+    let disc = pcsx2 && moment ? discLeftIn(path, discs.length) : 0;
+    let again: boolean;
+    do {
+      const values = {
+        rom: pcsx2 ? discs[disc] : file,
+        retroarch,
+        pcsx2: emulators.pcsx2,
+        settings: settingsFor(rom.system),
+        tv: pcsx2 ? '' : tv,
+      };
+      const command = resolveCommand(commandFor(rom.system), values, emulators.corePath);
+      if (pcsx2) {
+        await setUp(PCSX2, {
+          bios: join(SYSTEM_FILES, 'pcsx2/bios'),
+          card: { dir: join(saved, 'saves', CARDS), name: `${states.name}.ps2` },
+          ...pictures.of(rom.system),
+        });
+        command.splice(1, 0, '-datapath', DATA, ...(moment ? ['-statefile', moment] : []));
+      } else if (moment) command.splice(1, 0, '--entryslot=0');
+      const from = moment;
+      let reading: NodeJS.Timeout | undefined;
+      moment = null;
+      again = false;
+      await setResolution(rom.system);
+      const played = playedGame(rom, file, {
+        remote: pcsx2,
+        onAgain: ({ disc: wanted, ...picture }, left) => {
+          pictures.change(rom.system, picture);
+          disc = wanted ?? disc;
+          moment = left;
+          again = true;
+        },
+        onLeft: (left) => {
+          moment = left;
+          store.saveSetting(DISC_LEFT, JSON.stringify({ path, disc }));
+        },
+        onRunning: () => {
+          if (from) reading = setTimeout(() => moment ?? rmSync(from, { force: true }), READING);
+        },
+      });
+      const unfollow = pauseMenu.follow(played);
+      const unwatch = CONSOLE ? watchGamepad() : () => {};
+      error = await run(command, (child) => pcsx2?.take(child)).then(
+        () => null,
+        (reason: Error) => reason,
+      );
+      unwatch();
+      opening = unfollow();
+      clearTimeout(reading);
+      if (from && !moment) await rm(from, { force: true });
+      if (from && opening.failed) again = true;
+    } while (again);
     if (opening.failed) {
       throw new Error(`${rom.title} could not be opened. The file may be damaged or incomplete.`);
     }
@@ -689,6 +860,7 @@ ipcMain.handle('launch', async (_, path: string) => {
     return { error: (error as Error).message, lastPlayed: null };
   } finally {
     playing = false;
+    setFullSpeed(false);
     watcher.resume();
     downloads.resume();
     void clouds?.afterGame(rom, lastPlayed);
@@ -709,6 +881,7 @@ app.whenReady().then(async () => {
   if (CONSOLE) {
     gamepads.correct(join(RESOURCES, 'buttons.py'), join(DATA, 'gamepads.json'));
     gamepads.listenTo(join(RESOURCES, 'answers.py'));
+    gamepads.watchKeys();
     gamepads.onHome = () => pauseMenu?.pause();
   }
   app.dock?.setIcon(ICON);
@@ -756,6 +929,9 @@ app.whenReady().then(async () => {
   if (CONSOLE) void followSystem();
   if (DEMO) setTimeout(() => send('update'), 5000);
   if (CONSOLE) followNetwork(() => send('network-changed'));
+  if (CONSOLE) {
+    headphones.follow(() => void headphones.volume().then(tellHeadphones, console.error));
+  }
   powerMonitor.on('resume', () => {
     for (const contents of webContents.getAllWebContents()) contents.send('awake');
     clouds?.sync();

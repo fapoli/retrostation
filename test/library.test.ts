@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
 import { withBackground } from '../src/main/backgrounds.ts';
 import { Catalogue } from '../src/main/catalogue.ts';
+import { titleOf } from '../src/main/identify.ts';
 import { readDatabase, type Entry } from '../src/main/launchbox.ts';
 import { Downloads } from '../src/main/downloads.ts';
 import { inkOf, lightenBlackShapes } from '../src/main/logo.ts';
@@ -127,7 +128,7 @@ test('matches titles to entries without mixing up sequels', () => {
 test('fills in a launch command without splitting the ROM path', () => {
   const command = resolveCommand(
     ['{retroarch}', '{tv}', '-L', '{core:snes9x}', '{rom}'],
-    { rom: '/r/A $& B.sfc', retroarch: 'emu', settings: '/s.cfg', tv: '' },
+    { rom: '/r/A $& B.sfc', pcsx2: '', retroarch: 'emu', settings: '/s.cfg', tv: '' },
     (name) => `/c/${name}`,
   );
   assert.deepEqual(command, ['emu', '-L', '/c/snes9x', '/r/A $& B.sfc']);
@@ -289,4 +290,23 @@ test('nothing is downloaded in the background during a pause', async () => {
   downloads.resume();
   for (let i = 0; i < 200 && got.length < 6; i++) await new Promise((done) => setTimeout(done, 5));
   assert.deepEqual([...got].sort(), ['a', 'b', 'c', 'd', 'e', 'f']);
+});
+
+test('finds games whose entry has the company in brackets', () => {
+  const entry = (title: string, votes: number, otherNames: string[] = []): Entry =>
+    ({ title, votes, otherNames }) as Entry;
+  const catalogue = new Catalogue([
+    entry('Klax (Namco)', 34),
+    entry('KLAX (Tengen)', 61),
+    entry('Snow Brothers', 122, ['Snow Bros.: Nick & Tom']),
+    entry('Transformers: The Game', 90),
+    entry('Transformers (Atari)', 40),
+    entry('Paperboy / Rampage', 34),
+  ]);
+  assert.equal(catalogue.find('Klax')?.title, 'KLAX (Tengen)');
+  assert.equal(catalogue.find('Klax (Namco)')?.title, 'Klax (Namco)');
+  assert.equal(catalogue.find('Snow Bros.')?.title, 'Snow Brothers');
+  assert.equal(catalogue.find('Transformers')?.title, 'Transformers (Atari)');
+  assert.equal(catalogue.find(titleOf('Paperboy, Rampage (U).zip'))?.title, 'Paperboy / Rampage');
+  assert.equal(catalogue.find('Tetris'), null);
 });

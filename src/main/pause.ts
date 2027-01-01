@@ -1,67 +1,65 @@
-import { BrowserWindow, ipcMain, systemPreferences, type BaseWindow } from 'electron';
-import { createSocket, type Socket } from 'node:dgram';
-import { once } from 'node:events';
+import {
+  BrowserWindow,
+  globalShortcut,
+  ipcMain,
+  systemPreferences,
+  type BaseWindow,
+} from 'electron';
 import { join } from 'node:path';
 import type { PauseChoice, PausedGame, Saving } from '../shared.ts';
 import { Opening } from './opening.ts';
+import type { Remote } from './remote.ts';
+import { RetroArch, type Ports } from './retroarch.ts';
 import { SavingMessage } from './saving.ts';
-import { savedAt } from './states.ts';
+import { savedAt, takeMoment, type States } from './states.ts';
 
-const HOST = '127.0.0.1';
 const MAC = process.platform === 'darwin';
 const EVERY = 100;
 /** How long RetroArch takes to continue by itself when it comes back to the front. */
 const SETTLE = 400;
 const RETRY = 400;
-/** The time between commands, so that RetroArch takes each one as a new press. */
-const STEP = 250;
-/** How long saving may take before trying again. */
-const SAVING = 1500;
+/** How many times it tries to save. */
+const TRIES = 3;
+/** How long a game that could not be saved goes on before trying again. */
+const GOES_ON = 2000;
+/** How long the sound takes to stop. */
+const SILENCE = 250;
 /** The least that it says that it is saving. */
 const LEAST = 800;
 /** How long it says how that went. */
 const SAID = 1800;
 
-export async function freePorts(): Promise<Ports> {
-  const [commands, pad] = await Promise.all([freePort(), freePort()]);
-  return { commands, pad };
-}
-
 const wait = (time: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, time));
+
+/** What a game has to open again for. */
+export interface Change {
+  lines?: boolean;
+  high?: boolean;
+  disc?: number;
+}
 
 /** The game that is being played. */
 export interface PlayedGame extends Omit<PausedGame, 'savedAt'> {
-  /** Where the moments of its console are saved, and its name there. */
-  states: { dir: string; core: string; name: string };
-}
-
-/** How long a command is repeated, so that RetroArch doesn't miss it, and how often. */
-const HOLD = 34;
-const AGAIN = 3;
-/** How long Select is pressed in the game. */
-const TAP = 60;
-/** The numbers of a gamepad and of its Select button in RetroArch. */
-const JOYPAD = 1;
-const SELECT = 2;
-
-/** Where RetroArch listens for commands, and for the buttons pressed by another program. */
-export interface Ports {
-  commands: number;
-  pad: number;
-}
-
-/** A port that nothing uses. */
-async function freePort(): Promise<number> {
-  const socket = createSocket('udp4').bind(0, HOST);
-  await once(socket, 'listening');
-  const { port } = socket.address();
-  socket.close();
-  return port;
+  states: States;
+  /** What controls its emulator, when it isn't RetroArch. */
+  remote?: Remote;
+  /** Called when the player turns the lines of an old TV on or off. */
+  onLines(lines: boolean): void;
+  /**
+   * Called when the game is about to close to open again, with what the player changed and the
+   * moment to open at. Without a moment, it starts from the beginning.
+   */
+  onAgain(change: Change, moment: string | null): void;
+  /** Called when the player exits, with the file of the moment the game was left at. */
+  onLeft(moment: string): void;
+  /** Called once the game runs. */
+  onRunning(): void;
 }
 
 /**
- * The menu over a paused game. RetroArch does the pausing: this asks it all the time whether it is
- * paused, shows a see-through window over the game when it is, and sends back what was chosen.
+ * The menu over a paused game. The emulator does the pausing: this asks it all the time whether it
+ * is paused, shows a window over the game when it is, and sends back what was chosen. PCSX2 pauses
+ * when this window takes the keyboard, so for it the window goes first.
  *
  * On macOS the window is always there, only invisible: the system sometimes brings another program
  * to the front when a window like this one is hidden. The game keeps the keyboard, and the add-on
@@ -69,9 +67,11 @@ async function freePort(): Promise<number> {
  */
 export class PauseMenu {
   private readonly owner: BaseWindow;
-  private readonly ports: Ports;
+  private readonly retroArch: RetroArch;
+  private remote: Remote;
   private readonly window: BrowserWindow;
-  private socket: Socket | null = null;
+  /** Changes with each game, to notice when the one of before closed. */
+  private session: symbol | null = null;
   private game: PlayedGame | null = null;
   private opening = new Opening();
   /** Since when the game is in front. RetroArch also pauses when it isn't. */
@@ -82,11 +82,14 @@ export class PauseMenu {
   private saving: Saving | null = null;
   private message: SavingMessage | null = null;
   /** While away, the game is paused but the player went to another program. */
-  private state: 'playing' | 'paused' | 'away' | 'resuming' | 'exiting' = 'playing';
+  private state: 'playing' | 'paused' | 'away' | 'resuming' | 'reopening' | 'exiting' = 'playing';
+  /** Whether the game was running when it last answered. */
+  private running = false;
 
   constructor(owner: BaseWindow, ports: Ports) {
     this.owner = owner;
-    this.ports = ports;
+    this.retroArch = new RetroArch(ports);
+    this.remote = this.retroArch;
     this.window = new BrowserWindow({
       show: false,
       frame: false,
@@ -104,7 +107,7 @@ export class PauseMenu {
     });
     this.window.setAlwaysOnTop(true);
     ipcMain.on('pause-choice', (_, choice: PauseChoice) => void this.choose(choice));
-    ipcMain.on('tap-select', () => void this.tapSelect());
+    ipcMain.on('tap-select', () => this.tapSelect());
     owner.on('closed', () => this.window.destroy());
     if (MAC) this.keepInvisible();
     else this.window.on('blur', () => this.leave());
@@ -135,70 +138,67 @@ export class PauseMenu {
   follow(game: PlayedGame): () => Opening {
     this.game = game;
     this.opening = new Opening();
-    const socket = createSocket('udp4');
-    this.socket = socket;
+    this.session = Symbol(game.title);
+    const remote = game.remote ?? this.retroArch;
+    this.remote = remote;
     this.state = 'playing';
+    this.running = false;
     this.frontSince = null;
-    socket.on('error', (error) => console.error(error));
-    socket.on('message', (message) => this.onStatus(message.toString()));
+    remote.open((status) => this.onStatus(status));
+    this.hearKeyboard(true);
     const timer = setInterval(
-      () => (this.state === 'exiting' ? this.press('QUIT') : this.send('GET_STATUS')),
+      () => (this.state === 'exiting' ? remote.quit() : remote.ask()),
       EVERY,
     );
     return () => {
       clearInterval(timer);
-      socket.close();
-      this.socket = null;
+      this.hearKeyboard(false);
+      remote.close();
+      this.session = null;
       this.say(null);
       this.hide();
       return this.opening;
     };
   }
 
+  /** Hears the key that pauses, for the emulators that don't show this menu by themselves. */
+  private hearKeyboard(hear: boolean): void {
+    if (!this.remote.pausesAlone) return;
+    globalShortcut.unregister('Escape');
+    if (hear) globalShortcut.register('Escape', () => this.pause());
+  }
+
   /** Pauses the game, which shows the menu. */
   pause(): void {
-    if (this.state === 'playing') this.press('PAUSE_TOGGLE');
+    if (this.state !== 'playing' || !this.opening.started) return;
+    if (!this.remote.pausesAlone) return this.remote.pause();
+    this.state = 'paused';
+    this.hearKeyboard(false);
+    this.show();
   }
 
-  private send(command: string): void {
-    this.socket?.send(command, this.ports.commands, HOST);
-  }
-
-  /**
-   * Sends a command that RetroArch takes as a key, held down for a moment so it isn't missed. On
-   * macOS the add-on does the holding.
-   */
-  private press(command: string): void {
-    if (MAC) return this.send(`HOLD ${command}`);
-    this.send(command);
-    const timer = setInterval(() => this.send(command), AGAIN);
-    setTimeout(() => clearInterval(timer), HOLD);
-  }
-
-  /** Presses Select in the game. The gamepad's own is only for shortcuts. */
-  private async tapSelect(): Promise<void> {
-    if (MAC || this.state !== 'playing') return;
-    for (const down of [1, 0]) {
-      const message = Buffer.alloc(20);
-      message.writeInt32LE(JOYPAD, 4);
-      message.writeInt32LE(SELECT, 12);
-      message.writeUInt16LE(down, 16);
-      this.socket?.send(message, this.ports.pad, HOST);
-      await wait(TAP);
-    }
+  private tapSelect(): void {
+    if (this.state === 'playing') void this.remote.tapSelect();
   }
 
   private onStatus(status: string): void {
     if (this.state === 'exiting') return;
+    const isFirst = !this.opening.started;
     this.opening.hear(status);
+    if (isFirst && this.opening.started) this.game!.onRunning();
+    this.running = status.startsWith('GET_STATUS PLAYING');
     if (this.opening.failed) {
       this.state = 'exiting';
-    } else if (status.startsWith('GET_STATUS PLAYING')) {
+    } else if (this.state === 'reopening') {
+      if (!this.running && Date.now() - this.resumedAt > RETRY) this.continue();
+    } else if (this.running) {
+      if (this.state === 'paused' && this.remote.pausesAlone) return;
       if (this.state === 'paused') this.hide();
       this.state = 'playing';
     } else if (this.state === 'resuming') {
       if (Date.now() - this.resumedAt > RETRY) this.continue();
     } else if (status.startsWith('GET_STATUS PAUSED') && this.state === 'playing') {
+      if (this.remote.pausesAlone) return;
       if (MAC && (this.frontSince === null || Date.now() - this.frontSince < SETTLE)) return;
       this.state = 'paused';
       this.show();
@@ -209,11 +209,14 @@ export class PauseMenu {
     if (this.window.isDestroyed()) return;
     this.message ??= new SavingMessage(this.owner);
     this.window.setBounds(this.owner.getBounds());
-    const { title, logo, discs, states } = this.game!;
+    const { title, logo, art, artHeight, discs, picture, states } = this.game!;
     const game: PausedGame = {
       title,
       logo,
+      art,
+      artHeight,
       discs,
+      picture,
       savedAt: savedAt(states),
     };
     if (!MAC) {
@@ -229,6 +232,7 @@ export class PauseMenu {
 
   private hide(): void {
     if (this.window.isDestroyed()) return;
+    if (this.session) this.hearKeyboard(true);
     this.window.webContents.send('paused', null);
     if (!MAC) return this.window.hide();
     systemPreferences.postNotification('com.retrostation.menu', { open: false }, true);
@@ -250,52 +254,99 @@ export class PauseMenu {
 
   private async choose(choice: PauseChoice): Promise<void> {
     if (this.state !== 'paused') return;
-    if (choice === 'exit') {
-      this.state = 'exiting';
-      return;
-    }
-    if (choice === 'load') this.send('LOAD_STATE_SLOT 0');
-    if (choice === 'restart') {
-      this.press('RESET');
-      await wait(STEP);
-    }
+    if (choice === 'lines') return this.changeLines();
+    if (choice === 'high') return this.leaveFor({ high: !this.game!.picture.high });
+    if (choice === 'exit') return this.exit();
+    const { live } = this.remote;
+    if (choice === 'restart' && !live) return this.openAgain({}, null);
+    if (typeof choice === 'number' && !live) return this.leaveFor({ disc: choice });
+    if (choice === 'load') await this.remote.load(this.game!.states).catch(console.error);
+    if (choice === 'restart') await live!.restart();
     this.resume();
     if (choice === 'save') await this.save();
     if (typeof choice === 'number') await this.changeDisc(choice);
   }
 
+  /** Turns the lines of an old TV on or off, behind the menu. */
+  private async changeLines(): Promise<void> {
+    const { picture, onLines } = this.game!;
+    if (picture.lines === null) return;
+    if (!this.remote.live) return this.leaveFor({ lines: !picture.lines });
+    picture.lines = !picture.lines;
+    this.remote.live.changeLines();
+    onLines(picture.lines);
+  }
+
+  /** Saves the moment behind the menu, for the game to open there. Null if it could not. */
+  private async leaveAt(): Promise<string | null> {
+    this.state = 'reopening';
+    if (!this.remote.pausesAlone) this.continue();
+    return takeMoment(this.game!.states, () => this.write()).catch((error: Error) => {
+      console.error(error);
+      return null;
+    });
+  }
+
+  /** Closes the game without a sound, after saving the moment it is left at. */
+  private async exit(): Promise<void> {
+    const { onLeft } = this.game!;
+    const { session } = this;
+    this.remote.silence();
+    await wait(SILENCE);
+    const moment = await this.leaveAt();
+    if (moment) onLeft(moment);
+    if (this.session === session) this.state = 'exiting';
+  }
+
+  /** Closes the game to open it again. */
+  private openAgain(change: Change, moment: string | null): void {
+    this.game!.onAgain(change, moment);
+    this.state = 'exiting';
+  }
+
+  /** Closes the game to open it again at the same moment with something changed. */
+  private async leaveFor(change: Change): Promise<void> {
+    const { session } = this;
+    const moment = await this.leaveAt();
+    if (this.session !== session) return;
+    if (moment) return this.openAgain(change, moment);
+    this.state = 'playing';
+    this.hide();
+    this.say('failed');
+    await wait(SAID);
+    if (this.session === session) this.say(null);
+  }
+
   /** Waits until the game runs, as RetroArch ignores some commands before. False if it closed. */
   private async playing(): Promise<boolean> {
-    while (this.socket && this.state !== 'playing') await wait(EVERY);
-    return this.socket !== null;
+    const ready = (): boolean =>
+      this.running && (this.state === 'playing' || this.state === 'reopening');
+    while (this.session && !ready()) await wait(EVERY);
+    return this.session !== null;
   }
 
   /** Saves the moment, and says over the game how it goes. */
   private async save(): Promise<void> {
     if (this.saving) return;
-    const socket = this.socket;
+    const { session } = this;
     this.say('saving');
     const [saved] = await Promise.all([this.write(), wait(LEAST)]);
-    if (this.socket !== socket) return;
+    if (this.session !== session) return;
     this.say(saved ? 'saved' : 'failed');
     await wait(SAID);
-    if (this.socket === socket) this.say(null);
+    if (this.session === session) this.say(null);
   }
 
-  /** Writes the moment. True once it is on the disk and has stopped changing. */
+  /** Writes the moment. True once it is on the disk. */
   private async write(): Promise<boolean> {
-    const { states } = this.game!;
-    const before = savedAt(states);
-    for (let tries = 0; tries < 3; tries++) {
-      if (!(await this.playing())) return false;
-      this.press('SAVE_STATE');
-      let last = before;
-      for (let waited = 0; waited < SAVING; waited += EVERY) {
-        await wait(EVERY);
-        const now = savedAt(states);
-        if (now !== before && now === last) return true;
-        last = now;
-      }
+    const { session, remote } = this;
+    for (let tries = 0; tries < TRIES; tries++) {
+      if (!remote.pausesAlone && !(await this.playing())) return false;
+      if (await remote.save(this.game!.states)) return true;
+      if (this.session !== session) return false;
+      if (!remote.pausesAlone) continue;
+      this.hide();
+      await wait(GOES_ON);
     }
     return false;
   }
@@ -305,14 +356,10 @@ export class PauseMenu {
     this.message?.say(saving);
   }
 
-  /** Opens the tray, goes back to the first disc, forward to the one wanted, and closes it. */
   private async changeDisc(disc: number): Promise<void> {
-    const back = Array<string>(this.game!.discs - 1).fill('DISK_PREV');
-    const forward = Array<string>(disc).fill('DISK_NEXT');
-    for (const command of ['DISK_EJECT_TOGGLE', ...back, ...forward, 'DISK_EJECT_TOGGLE']) {
+    for (const step of this.remote.live!.changeDisc(disc, this.game!.discs)) {
       if (!(await this.playing())) return;
-      this.press(command);
-      await wait(STEP);
+      await step();
     }
   }
 
@@ -325,6 +372,6 @@ export class PauseMenu {
   /** Sent again if the game is still paused after a while. */
   private continue(): void {
     this.resumedAt = Date.now();
-    this.press('PAUSE_TOGGLE');
+    this.remote.resume();
   }
 }

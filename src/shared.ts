@@ -61,17 +61,30 @@ export interface PausedGame {
   title: string;
   /** File URL of its logo. */
   logo: string | null;
+  /** File URL of its picture, and how far down it is centered, from 0 to 100. */
+  art: string | null;
+  artHeight?: number;
   /** When the moment that can be loaded was saved, if there is one. */
   savedAt: number | null;
   /** How many discs it has. */
   discs: number;
+  picture: Picture;
+}
+
+/** What a player can choose about the picture of a console. Null is what it doesn't offer. */
+export interface Picture {
+  /** Whether it has the lines and the glow of an old TV. */
+  lines: boolean | null;
+  /** Whether it is drawn at a higher resolution than the original. */
+  high: boolean | null;
 }
 
 /** How saving the moment of a game goes. */
 export type Saving = 'saving' | 'saved' | 'failed';
 
 /** A choice in the pause menu. A number is the disc to put in, counting from 0. */
-export type PauseChoice = 'continue' | 'save' | 'load' | 'restart' | 'exit' | number;
+export type PauseChoice =
+  'continue' | 'save' | 'load' | 'restart' | 'exit' | 'lines' | 'high' | number;
 
 /** Someone who plays here, with their own saved games. */
 export interface Player {
@@ -186,6 +199,9 @@ export interface Api {
   onUpdate(listener: () => void): void;
   /** How the computer is connected, or null when that is not managed from here. */
   network(): Promise<Network | null>;
+  /** How loud the headphones are, from 0 to 100, or null when there are none. */
+  headphones(): Promise<number | null>;
+  setHeadphones(volume: number): void;
   wifis(): Promise<Wifi[]>;
   /** Connects to a network, with a password if it needs one. Returns what went wrong, if anything. */
   joinWifi(name: string, password: string | null): Promise<string | null>;
@@ -240,6 +256,8 @@ export interface Api {
   onProgress(listener: (what: string, percent: number) => void): void;
   /** Called when a network cable is plugged in or out, or the address of the computer changes. */
   onNetwork(listener: () => void): void;
+  /** Called with the volume of the headphones when it changes, or null when they are unplugged. */
+  onHeadphones(listener: (volume: number | null) => void): void;
   /** Called when the system starts or finishes updating itself. */
   onUpdating(listener: (updating: boolean) => void): void;
   /** A message to show. It stays until the next one when sticky; an empty one clears it. */

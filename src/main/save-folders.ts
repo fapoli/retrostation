@@ -3,6 +3,7 @@ import { SYSTEMS } from './systems.ts';
 /** The emulators whose folder has another name than their core, once both are simplified. */
 const NAMES: Record<string, string> = {
   parallelps2: 'pcsx2',
+  pcsxrearmed: 'swanstation',
   dolphinemu: 'dolphin',
   beetlesaturn: 'mednafensaturn',
   beetlevb: 'mednafenvb',

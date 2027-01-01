@@ -962,27 +962,33 @@ main.resting .tile.focused {
   }
 }
 
-/** The page of the pause menu, which lets the game be seen. */
+/** The pages over a game, which let it be seen. */
 .over-game {
   background: transparent;
 }
 
 #pause {
   position: fixed;
+  isolation: isolate;
   inset: 0;
   padding: 0 calc(var(--edge) + 2vw);
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 5.5vh;
-  background: linear-gradient(
-    to right,
-    var(--ground),
-    rgb(17 16 20 / 0.95) 27%,
-    rgb(17 16 20 / 0.55) 52%,
-    rgb(17 16 20 / 0.2) 80%
-  );
+  background: var(--ground);
   animation: appear 0.45s ease-in-out;
+}
+
+#pause .art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.75;
+  mask-image: linear-gradient(to right, transparent 12%, rgb(0 0 0 / 0.3) 36%, #000 75%);
 }
 
 /** Covers a game while it closes. */
@@ -1962,6 +1968,7 @@ main.resting .tile.focused {
 
 #pause .lists {
   display: grid;
+  align-items: start;
 }
 
 #pause .list {
@@ -2051,4 +2058,49 @@ main.resting .tile.focused {
     opacity: 0;
     transform: scale(1.7);
   }
+}
+
+/** The volume of the headphones, in a panel that grows out of their icon. */
+#top .headphones {
+  position: relative;
+  animation: appear 0.3s ease-out;
+}
+
+#top .headphones.leaving {
+  animation: leave 0.16s ease-in forwards;
+}
+
+#top .headphones nav {
+  top: -1em;
+  right: -1em;
+  width: 4.3em;
+  padding: 4.3em 0 1.7em;
+  border-radius: 2.15em;
+  clip-path: inset(0 0 calc(100% - 4.3em) round 2.15em);
+}
+
+#top .headphones nav.open {
+  clip-path: inset(0 round 2.15em);
+}
+
+#top .headphones.open .lens p {
+  opacity: 0;
+}
+
+#top .volume {
+  display: flex;
+  align-items: flex-end;
+  width: 0.5em;
+  height: 20vh;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 1em;
+  background: rgb(255 255 255 / 0.18);
+}
+
+#top .volume i {
+  width: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transition: height 0.12s ease-out;
 }

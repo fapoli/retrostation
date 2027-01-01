@@ -44,6 +44,24 @@ test('gives a BIOS the name that its emulator expects', async (t) => {
   assert.ok(existsSync(join(to, 'dc/dc_boot.bin')));
 });
 
+test('tells the BIOS of each PlayStation by its region', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'retrostation-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const [from, to] = [join(dir, 'bios'), join(dir, 'system')];
+  await mkdir(from);
+  const bios = (version: string): Buffer => {
+    const file = Buffer.alloc(512 * 1024);
+    file.write(`Sony Computer Entertainment Inc.\0${version}`, 0x100);
+    return file;
+  };
+  await writeFile(join(from, 'one.bin'), bios('System ROM Version 2.2 12/04/95 A'));
+  await writeFile(join(from, 'two.bin'), bios('System ROM Version 4.1 12/16/97 E'));
+  await writeFile(join(from, 'three.bin'), bios(''));
+  await shareBios(from, to);
+  const names = (await readdir(to)).filter((name) => name.endsWith('.bin')).sort();
+  assert.deepEqual(names, ['scph5500.bin', 'scph5501.bin', 'scph5502.bin']);
+});
+
 test('knows which BIOS a disc needs by its region', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'retrostation-'));
   t.after(() => rm(dir, { recursive: true }));

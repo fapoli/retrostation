@@ -21,6 +21,9 @@ function similarity(a: string[], b: string[]): number {
   return x.intersection(y).size / Math.max(x.size, y.size, 1);
 }
 
+const withoutBrackets = (name: string): string => name.replace(/\s*\([^)]*\)/g, '');
+const withoutSubtitle = (name: string): string => withoutBrackets(name).split(': ')[0];
+
 /** Finds the database entry for a game title on one platform. */
 export class Catalogue {
   private exact = new Map<string, Entry>();
@@ -28,8 +31,9 @@ export class Catalogue {
   private names: { words: string[]; entry: Entry }[] = [];
 
   /**
-   * When two entries share a name, the one with more votes keeps it. A title also answers to
-   * its part before the subtitle, unless another game has that name.
+   * When two entries share a name, the one with more votes keeps it. A name also answers without
+   * what it has in brackets, like the company, and then to its part before the subtitle, unless
+   * another game has that name.
    */
   constructor(list: Entry[]) {
     const entries = list.toSorted((a, b) => b.votes - a.votes);
@@ -44,10 +48,13 @@ export class Catalogue {
         if (!this.exact.has(parts.join(''))) this.exact.set(parts.join(''), entry);
       }
     }
-    for (const entry of entries) {
-      const [main, subtitle] = entry.title.split(': ');
-      const key = words(main).join('');
-      if (subtitle && !this.exact.has(key)) this.exact.set(key, entry);
+    for (const shorten of [withoutBrackets, withoutSubtitle]) {
+      for (const entry of entries) {
+        for (const name of [entry.title, ...entry.otherNames]) {
+          const key = words(shorten(name)).join('');
+          if (key && !this.exact.has(key)) this.exact.set(key, entry);
+        }
+      }
     }
   }
 

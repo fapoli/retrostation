@@ -31,6 +31,9 @@ export function parseName(name: string): { title: string; region: string } {
   return { title: title || name, region };
 }
 
+/** The title that the name of a file gives. */
+export const titleOf = (file: string): string => parseName(nameOf(file)).title;
+
 /** Works out what a ROM is from its contents, or from its file name when the dump is unknown. */
 export function identify(path: string, contents: Uint8Array): Identity | null {
   let file = basename(path);
